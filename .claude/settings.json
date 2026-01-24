@@ -1,0 +1,41 @@
+{
+  "plansDirectory": "./docs/plans",
+  "language": "russian",
+  "enableAllProjectMcpServers": true,
+  "autoUpdatesChannel": "stable",
+  "cleanupPeriodDays": 14,
+
+  "permissions": {
+    "allow": [
+      "Bash(npm:*)",
+      "Bash(npx:*)",
+      "Bash(docker:*)",
+      "Bash(docker-compose:*)",
+      "Bash(docker compose:*)",
+      "Bash(git:*)",
+      "Bash(cd:*)",
+      "Bash(ls:*)",
+      "Bash(mkdir:*)",
+      "Bash(python:*)",
+      "Bash(pip:*)",
+      "Bash(alembic:*)",
+      "Bash(pytest:*)",
+      "Edit(frontend/src/**)",
+      "Edit(backend/app/**)",
+      "Edit(docs/**)",
+      "Read(**)"
+    ],
+    "deny": [
+      "Bash(rm -rf:*)",
+      "Bash(sudo:*)"
+    ],
+    "defaultMode": "acceptEdits"
+  },
+
+  "env": {
+    "ENABLE_TOOL_SEARCH": "auto:5",
+    "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "85",
+    "MAX_MCP_OUTPUT_TOKENS": "30000",
+    "BASH_DEFAULT_TIMEOUT_MS": "300000"
+  }
+}

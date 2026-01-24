@@ -39,3 +39,6 @@ yarn-error.log*
 .coverage
 htmlcov/
 .pytest_cache/
+
+# Claude Code local settings
+.claude/settings.local.json

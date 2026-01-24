@@ -4,6 +4,8 @@
 
 Данный документ описывает комплексную стратегию интеграции AI-модулей для платформы Delaem. AI будет использоваться для автоматизации анализа резюме, вакансий, расчета совместимости кандидатов и работодателей, а также для предоставления персонализированных рекомендаций.
 
+**Основной AI-провайдер: GigaChat (Сбер)**
+
 ---
 
 # Часть 1: Цели и задачи AI в проекте Delaem
@@ -39,11 +41,11 @@
 │   Загрузка      │────▶│    AI Parser    │────▶│  Структурир.    │
 │    резюме       │     │   (NLP/BERT)    │     │    данные       │
 └─────────────────┘     └─────────────────┘     └─────────────────┘
-                                                         │
-                                                         ▼
+                                                        │
+                                                        ▼
 ┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
 │  Рекомендации   │◀────│   AI Analyzer   │◀────│   Извлечение    │
-│  по улучшению   │     │   (YandexGPT)   │     │    навыков      │
+│  по улучшению   │     │   (GigaChat)    │     │    навыков      │
 └─────────────────┘     └─────────────────┘     └─────────────────┘
 ```
 
@@ -61,11 +63,11 @@
 │   Описание      │────▶│  AI Normalizer  │────▶│ Стандартизир.   │
 │   вакансии      │     │                 │     │   требования    │
 └─────────────────┘     └─────────────────┘     └─────────────────┘
-                                                         │
-                                                         ▼
+                                                        │
+                                                        ▼
 ┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
 │  Рекомендации   │◀────│   AI Advisor    │◀────│    Анализ       │
-│   по вакансии   │     │   (YandexGPT)   │     │     рынка       │
+│   по вакансии   │     │   (GigaChat)    │     │     рынка       │
 └─────────────────┘     └─────────────────┘     └─────────────────┘
 ```
 
@@ -125,6 +127,9 @@
 ### Архитектура
 
 ```python
+from gigachat import GigaChat
+
+
 class ResumeParser:
     """
     Многоступенчатый парсер резюме.
@@ -138,10 +143,14 @@ class ResumeParser:
     6. Structure Builder — построение JSON
     """
 
-    def __init__(self):
+    def __init__(self, credentials: str):
         self.ner_model = load_bert_ner_model()  # Обученная ruBERT-NER
         self.skill_taxonomy = load_skill_taxonomy()  # Справочник навыков
-        self.llm_client = YandexGPTClient()  # Для сложных случаев
+        self.llm_client = GigaChat(
+            credentials=credentials,
+            model="GigaChat-2-Pro",
+            verify_ssl_certs=False
+        )
 
     async def parse(self, document: bytes, filename: str) -> ParsedResume:
         # 1. Извлечение текста
@@ -177,7 +186,7 @@ class ResumeParser:
 | Сущность | Тег | Пример |
 |----------|-----|--------|
 | Имя | B-PER, I-PER | Иван Иванов |
-| Организация | B-ORG, I-ORG | ООО "Яндекс" |
+| Организация | B-ORG, I-ORG | ООО "Сбер" |
 | Должность | B-POSITION | Senior Developer |
 | Навык | B-SKILL | Python, React |
 | Дата | B-DATE | 2020-2023 |
@@ -221,6 +230,11 @@ class ResumeParser:
 ### Извлечение требований
 
 ```python
+import asyncio
+from gigachat import GigaChat
+from gigachat.models import Chat, Messages, MessagesRole
+
+
 class VacancyAnalyzer:
     """
     Анализатор вакансий.
@@ -232,17 +246,26 @@ class VacancyAnalyzer:
     - Red flags (нереалистичные требования)
     """
 
+    def __init__(self, credentials: str):
+        self.credentials = credentials
+
     async def analyze(self, vacancy_text: str) -> AnalyzedVacancy:
-        # Используем YandexGPT для структурированного анализа
+        # Используем GigaChat для структурированного анализа
         prompt = self._build_analysis_prompt(vacancy_text)
 
-        response = await self.llm.complete(
-            prompt=prompt,
-            temperature=0.1,  # Низкая температура для точности
-            response_format="json"
-        )
+        async with GigaChat(
+            credentials=self.credentials,
+            model="GigaChat-2-Pro",
+            verify_ssl_certs=False
+        ) as giga:
+            response = await giga.achat(Chat(
+                messages=[
+                    Messages(role=MessagesRole.USER, content=prompt)
+                ],
+                temperature=0.1  # Низкая температура для точности
+            ))
 
-        requirements = self._parse_requirements(response)
+        requirements = self._parse_requirements(response.choices[0].message.content)
 
         # Валидация через правила
         red_flags = self._detect_red_flags(requirements, vacancy_text)
@@ -266,7 +289,7 @@ class VacancyAnalyzer:
 
 **Входной текст вакансии:**
 ```
-Ищем Senior Python Developer в команду Яндекс.Маркета.
+Ищем Senior Python Developer в команду Сбер.Маркета.
 
 Требования:
 - Python 3+ (обязательно)
@@ -388,17 +411,21 @@ def calculate_skills_match(
     return must_have_score * 0.8 + nice_to_have_score * 0.2
 ```
 
-### Семантическая близость (Sentence-BERT)
+### Семантическая близость с GigaChat Embeddings
 
 ```python
-from sentence_transformers import SentenceTransformer
+from gigachat import GigaChat
+
 
 class SemanticMatcher:
-    def __init__(self):
-        # Используем многоязычную модель с хорошей поддержкой русского
-        self.model = SentenceTransformer('paraphrase-multilingual-MiniLM-L12-v2')
+    """
+    Семантический матчер на основе эмбеддингов GigaChat.
+    """
 
-    def calculate_similarity(
+    def __init__(self, credentials: str):
+        self.credentials = credentials
+
+    async def calculate_similarity(
         self,
         resume_text: str,
         vacancy_text: str
@@ -406,15 +433,25 @@ class SemanticMatcher:
         """
         Косинусное сходство между эмбеддингами текстов.
         """
-        resume_embedding = self.model.encode(resume_text)
-        vacancy_embedding = self.model.encode(vacancy_text)
+        async with GigaChat(
+            credentials=self.credentials,
+            verify_ssl_certs=False
+        ) as giga:
+            # Получаем эмбеддинги для обоих текстов
+            result = await giga.aembeddings([resume_text, vacancy_text])
 
-        similarity = cosine_similarity(
-            resume_embedding.reshape(1, -1),
-            vacancy_embedding.reshape(1, -1)
-        )[0][0]
+            resume_embedding = result.data[0].embedding
+            vacancy_embedding = result.data[1].embedding
 
+        # Вычисляем косинусное сходство
+        similarity = self._cosine_similarity(resume_embedding, vacancy_embedding)
         return float(similarity)
+
+    def _cosine_similarity(self, vec1: list, vec2: list) -> float:
+        import numpy as np
+        a = np.array(vec1)
+        b = np.array(vec2)
+        return float(np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b)))
 ```
 
 ### Генерация объяснения (Explainability)
@@ -423,7 +460,8 @@ class SemanticMatcher:
 async def generate_match_explanation(
     resume: ParsedResume,
     vacancy: AnalyzedVacancy,
-    match_result: MatchResult
+    match_result: MatchResult,
+    credentials: str
 ) -> str:
     """
     Генерация человекопонятного объяснения мэтча.
@@ -450,7 +488,13 @@ async def generate_match_explanation(
     почему он подходит или не подходит. Будь конструктивен.
     """
 
-    return await self.llm.complete(prompt, max_tokens=200)
+    async with GigaChat(
+        credentials=credentials,
+        model="GigaChat-2-Lite",  # Lite достаточно для коротких объяснений
+        verify_ssl_certs=False
+    ) as giga:
+        response = await giga.achat(prompt)
+        return response.choices[0].message.content
 ```
 
 **Пример выхода:**
@@ -575,97 +619,331 @@ class EmployerRecommendations:
 
 ---
 
-# Часть 3: Российские AI-провайдеры
+# Часть 3: GigaChat — Основной AI-провайдер
 
-## 3.1 YandexGPT (Рекомендуемый)
+## 3.1 Почему GigaChat?
 
-### Почему YandexGPT?
+1. **Отличное понимание русского языка** — натренирован на русскоязычных данных, лидер бенчмарка MERA
+2. **Соответствие 152-ФЗ** — данные не покидают территорию РФ (Сбер)
+3. **Высокая производительность** — контекстное окно до 200 страниц текста
+4. **Гибкое ценообразование** — от 0.20₽ за 1000 токенов (Lite)
+5. **Официальный Python SDK** — асинхронная поддержка из коробки
 
-1. **Отличное понимание русского языка** — натренирован на русскоязычных данных
-2. **Соответствие 152-ФЗ** — данные не покидают территорию РФ
-3. **Высокая производительность** — до 100 RPS на аккаунт
-4. **Гибкое ценообразование** — от 0.4₽ за 1000 токенов
+## 3.2 Доступные модели (2025-2026)
 
-### Доступные модели (2025)
+> **Важно:** Модели первого поколения (GigaChat, GigaChat-Pro, GigaChat-Max) устарели. Все запросы автоматически перенаправляются на модели второго поколения.
 
-| Модель | Контекст | Использование | Цена/1K токенов |
-|--------|----------|---------------|-----------------|
-| YandexGPT Lite | 8K | Быстрые задачи, парсинг | 0.4 ₽ |
-| YandexGPT Pro | 32K | Сложный анализ, длинные документы | 2.0 ₽ |
-| YandexGPT Pro RC | 32K | Код, структурированные данные | 2.5 ₽ |
+| Модель | Контекст | Использование | Цена за 1K токенов |
+|--------|----------|---------------|-------------------|
+| GigaChat-2-Lite | ~200 стр. | Быстрые задачи, парсинг, простые ответы | ≈0.20 ₽ |
+| GigaChat-2-Pro | ~200 стр. | Средние задачи, анализ, генерация | ≈1.50 ₽ |
+| GigaChat-2-Max | ~200 стр. | Сложный анализ, длинные документы, точность | ≈1.95 ₽ |
+| Embeddings | — | Векторные представления для поиска | ≈0.04 ₽ |
 
-### Интеграция
+### Freemium для разработки (физлица)
+
+- **900,000 токенов/год** — GigaChat-2-Lite
+- **50,000 токенов/год** — GigaChat-2-Pro
+- **50,000 токенов/год** — GigaChat-2-Max
+
+## 3.3 Авторизация и настройка
+
+### Получение ключа API
+
+1. Зарегистрируйтесь в [Sber Studio](https://developers.sber.ru/studio/)
+2. Создайте проект GigaChat API
+3. Перейдите в "Настройки API" → "Получить ключ"
+4. Выберите scope:
+   - `GIGACHAT_API_PERS` — для физлиц
+   - `GIGACHAT_API_B2B` — для ИП и юрлиц (пакеты)
+   - `GIGACHAT_API_CORP` — для юрлиц (pay-as-you-go)
+
+### OAuth 2.0 Authentication Flow
+
+```
+┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
+│   Client ID +   │────▶│  POST /oauth    │────▶│  Access Token   │
+│  Client Secret  │     │ (Base64 auth)   │     │  (30 мин)       │
+└─────────────────┘     └─────────────────┘     └─────────────────┘
+                                                        │
+                                                        ▼
+                        ┌─────────────────┐     ┌─────────────────┐
+                        │  GigaChat API   │◀────│ Bearer Token    │
+                        │   Requests      │     │ Authorization   │
+                        └─────────────────┘     └─────────────────┘
+```
+
+**Endpoints:**
+- Auth: `https://ngw.devices.sberbank.ru:9443/api/v2/oauth`
+- API: `https://gigachat.devices.sberbank.ru/api/v1/`
+
+## 3.4 Интеграция с Python
+
+### Установка
+
+```bash
+pip install gigachat
+```
+
+### Базовое использование (синхронное)
+
+```python
+from gigachat import GigaChat
+
+# Через контекстный менеджер (рекомендуется)
+with GigaChat(
+    credentials="ваш_authorization_key",
+    model="GigaChat-2-Pro",
+    verify_ssl_certs=False,  # Для dev-окружения
+    scope="GIGACHAT_API_PERS"
+) as giga:
+    response = giga.chat("Проанализируй это резюме...")
+    print(response.choices[0].message.content)
+```
+
+### Асинхронное использование
+
+```python
+import asyncio
+from gigachat import GigaChat
+
+
+async def analyze_resume(text: str, credentials: str) -> str:
+    async with GigaChat(
+        credentials=credentials,
+        model="GigaChat-2-Pro",
+        verify_ssl_certs=False
+    ) as giga:
+        response = await giga.achat(f"Проанализируй резюме:\n{text}")
+        return response.choices[0].message.content
+
+
+# Использование
+result = asyncio.run(analyze_resume(resume_text, "your_key"))
+```
+
+### Streaming (потоковая генерация)
+
+```python
+from gigachat import GigaChat
+
+# Синхронный streaming
+with GigaChat(credentials="...") as giga:
+    for chunk in giga.stream("Напиши подробный анализ..."):
+        print(chunk.choices[0].delta.content, end="", flush=True)
+
+# Асинхронный streaming
+async with GigaChat(credentials="...") as giga:
+    async for chunk in giga.astream("Напиши подробный анализ..."):
+        print(chunk.choices[0].delta.content, end="", flush=True)
+```
+
+### Эмбеддинги для семантического поиска
+
+```python
+from gigachat import GigaChat
+
+with GigaChat(credentials="...") as giga:
+    # Получение эмбеддингов для нескольких текстов
+    result = giga.embeddings([
+        "Python разработчик с опытом FastAPI",
+        "Senior Backend Developer, Django, PostgreSQL",
+        "Frontend React TypeScript разработчик"
+    ])
+
+    for i, item in enumerate(result.data):
+        print(f"Текст {i + 1}: {len(item.embedding)} измерений")
+```
+
+### Function Calling (вызов функций)
+
+```python
+from gigachat import GigaChat
+from gigachat.models import Chat, Messages, MessagesRole, Function, FunctionParameters
+
+# Определяем функцию для извлечения данных из резюме
+parse_resume_function = Function(
+    name="parse_resume",
+    description="Извлекает структурированные данные из текста резюме",
+    parameters=FunctionParameters(
+        type="object",
+        properties={
+            "name": {
+                "type": "string",
+                "description": "Полное имя кандидата"
+            },
+            "position": {
+                "type": "string",
+                "description": "Желаемая должность"
+            },
+            "skills": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Список навыков"
+            },
+            "experience_years": {
+                "type": "number",
+                "description": "Общий опыт работы в годах"
+            }
+        },
+        required=["name", "position", "skills"],
+    ),
+)
+
+chat = Chat(
+    messages=[
+        Messages(
+            role=MessagesRole.USER,
+            content="Извлеки данные из резюме: Иван Петров, Python Developer, 5 лет опыта, знаю FastAPI, PostgreSQL, Docker"
+        )
+    ],
+    functions=[parse_resume_function],
+)
+
+with GigaChat(credentials="...") as giga:
+    response = giga.chat(chat)
+
+    if response.choices[0].finish_reason == "function_call":
+        func_call = response.choices[0].message.function_call
+        print(f"Функция: {func_call.name}")
+        print(f"Аргументы: {func_call.arguments}")
+```
+
+### Переменные окружения
+
+```bash
+# .env файл
+GIGACHAT_CREDENTIALS=ваш_authorization_key
+GIGACHAT_SCOPE=GIGACHAT_API_PERS
+GIGACHAT_MODEL=GigaChat-2-Pro
+GIGACHAT_VERIFY_SSL_CERTS=false
+GIGACHAT_BASE_URL=https://gigachat.devices.sberbank.ru/api/v1
+GIGACHAT_TIMEOUT=60.0
+GIGACHAT_MAX_RETRIES=3
+```
+
+```python
+from gigachat import GigaChat
+
+# SDK автоматически читает переменные окружения с префиксом GIGACHAT_
+giga = GigaChat()
+```
+
+## 3.5 REST API Reference
+
+### Основные endpoints
+
+| Метод | Endpoint | Описание |
+|-------|----------|----------|
+| POST | `/api/v2/oauth` | Получить access token (30 мин) |
+| GET | `/api/v1/models` | Список доступных моделей |
+| POST | `/api/v1/chat/completions` | Генерация ответа |
+| POST | `/api/v1/embeddings` | Создать эмбеддинг |
+| POST | `/api/v1/tokens/count` | Подсчёт токенов |
+| GET | `/api/v1/balance` | Проверить баланс токенов |
+| POST | `/api/v1/files` | Загрузить файл |
+| GET | `/api/v1/files/{id}` | Скачать файл |
+| POST | `/api/v1/ai-check` | Проверка на AI-генерацию |
+
+### Пример прямого HTTP запроса
 
 ```python
 import aiohttp
-from typing import Optional
+import base64
 
-class YandexGPTClient:
-    def __init__(self, api_key: str, folder_id: str):
-        self.api_key = api_key
-        self.folder_id = folder_id
-        self.base_url = "https://llm.api.cloud.yandex.net/foundationModels/v1"
 
-    async def complete(
+class GigaChatDirectClient:
+    """
+    Прямой HTTP клиент для GigaChat (без SDK).
+    """
+
+    AUTH_URL = "https://ngw.devices.sberbank.ru:9443/api/v2/oauth"
+    API_URL = "https://gigachat.devices.sberbank.ru/api/v1"
+
+    def __init__(self, credentials: str, scope: str = "GIGACHAT_API_PERS"):
+        self.credentials = credentials
+        self.scope = scope
+        self._access_token = None
+
+    async def _get_token(self) -> str:
+        """Получение access token через OAuth 2.0."""
+        import uuid
+
+        async with aiohttp.ClientSession() as session:
+            headers = {
+                "Authorization": f"Basic {self.credentials}",
+                "RqUID": str(uuid.uuid4()),
+                "Content-Type": "application/x-www-form-urlencoded"
+            }
+            data = {"scope": self.scope}
+
+            async with session.post(
+                self.AUTH_URL,
+                headers=headers,
+                data=data,
+                ssl=False
+            ) as response:
+                result = await response.json()
+                self._access_token = result["access_token"]
+                return self._access_token
+
+    async def chat(
         self,
         prompt: str,
-        model: str = "yandexgpt-lite",
+        model: str = "GigaChat-2-Pro",
         temperature: float = 0.3,
-        max_tokens: int = 2000,
-        response_format: Optional[str] = None
+        max_tokens: int = 2000
     ) -> str:
-        """
-        Асинхронный вызов YandexGPT.
-        """
-        async with aiohttp.ClientSession() as session:
-            payload = {
-                "modelUri": f"gpt://{self.folder_id}/{model}",
-                "completionOptions": {
-                    "stream": False,
-                    "temperature": temperature,
-                    "maxTokens": str(max_tokens)
-                },
-                "messages": [
-                    {"role": "user", "text": prompt}
-                ]
-            }
+        """Отправка сообщения в GigaChat."""
+        if not self._access_token:
+            await self._get_token()
 
+        async with aiohttp.ClientSession() as session:
             headers = {
-                "Authorization": f"Api-Key {self.api_key}",
-                "x-folder-id": self.folder_id,
+                "Authorization": f"Bearer {self._access_token}",
                 "Content-Type": "application/json"
             }
-
-            async with session.post(
-                f"{self.base_url}/completion",
-                json=payload,
-                headers=headers
-            ) as response:
-                result = await response.json()
-                return result["result"]["alternatives"][0]["message"]["text"]
-
-    async def embed(self, text: str) -> list[float]:
-        """
-        Получение эмбеддинга текста для семантического поиска.
-        """
-        async with aiohttp.ClientSession() as session:
             payload = {
-                "modelUri": f"emb://{self.folder_id}/text-search-doc/latest",
-                "text": text
+                "model": model,
+                "messages": [{"role": "user", "content": prompt}],
+                "temperature": temperature,
+                "max_tokens": max_tokens
             }
 
             async with session.post(
-                f"{self.base_url}/embedding",
+                f"{self.API_URL}/chat/completions",
+                headers=headers,
                 json=payload,
-                headers={"Authorization": f"Api-Key {self.api_key}"}
+                ssl=False
             ) as response:
                 result = await response.json()
-                return result["embedding"]
+                return result["choices"][0]["message"]["content"]
+
+    async def embeddings(self, texts: list[str]) -> list[list[float]]:
+        """Получение эмбеддингов для текстов."""
+        if not self._access_token:
+            await self._get_token()
+
+        async with aiohttp.ClientSession() as session:
+            headers = {
+                "Authorization": f"Bearer {self._access_token}",
+                "Content-Type": "application/json"
+            }
+            payload = {"input": texts, "model": "Embeddings"}
+
+            async with session.post(
+                f"{self.API_URL}/embeddings",
+                headers=headers,
+                json=payload,
+                ssl=False
+            ) as response:
+                result = await response.json()
+                return [item["embedding"] for item in result["data"]]
 ```
 
-### Промпты для HR-задач
+## 3.6 Промпты для HR-задач
 
-#### Парсинг резюме
+### Парсинг резюме
 
 ```python
 RESUME_PARSING_PROMPT = """
@@ -721,7 +999,7 @@ RESUME_PARSING_PROMPT = """
 """
 ```
 
-#### Анализ совместимости
+### Анализ совместимости
 
 ```python
 MATCHING_ANALYSIS_PROMPT = """
@@ -759,44 +1037,14 @@ MATCHING_ANALYSIS_PROMPT = """
 
 ---
 
-## 3.2 GigaChat (Сбер)
-
-### Особенности
-
-- Высокое качество генерации на русском языке
-- Multimodal: поддержка изображений
-- API совместим с OpenAI
-
-### Интеграция
-
-```python
-from gigachat import GigaChat
-from gigachat.models import Chat, Messages, MessagesRole
-
-class GigaChatClient:
-    def __init__(self, credentials: str):
-        self.credentials = credentials
-
-    async def complete(self, prompt: str, temperature: float = 0.3) -> str:
-        with GigaChat(credentials=self.credentials, verify_ssl_certs=False) as giga:
-            response = giga.chat(Chat(
-                messages=[
-                    Messages(role=MessagesRole.USER, content=prompt)
-                ],
-                temperature=temperature
-            ))
-            return response.choices[0].message.content
-```
-
----
-
-## 3.3 ruBERT для NER (Open Source)
+## 3.7 ruBERT для NER (Open Source)
 
 ### Использование для извлечения сущностей
 
 ```python
 from transformers import AutoTokenizer, AutoModelForTokenClassification
 import torch
+
 
 class RuBERTNER:
     def __init__(self):
@@ -1008,7 +1256,7 @@ class ExplainableMatching:
 
 | Требование | Наша реализация |
 |------------|-----------------|
-| Хранение в РФ | Все данные на серверах Yandex Cloud (Москва) |
+| Хранение в РФ | Все данные на серверах Сбер (Москва) |
 | Согласие на обработку | Явное согласие при регистрации |
 | Право на удаление | Кнопка "Удалить данные" в профиле |
 | Минимизация данных | Храним только необходимое для сервиса |
@@ -1174,28 +1422,28 @@ class ABTestingFramework:
 
 # Часть 6: План внедрения
 
-## Этап 1: MVP (2-3 недели)
+## Этап 1: MVP
 
-- [ ] Базовая интеграция YandexGPT API
+- [ ] Базовая интеграция GigaChat API
 - [ ] Простой парсинг резюме (основные поля)
 - [ ] Базовый matching (навыки + опыт)
 - [ ] Генерация объяснений для мэтчей
 
-## Этап 2: Улучшение качества (3-4 недели)
+## Этап 2: Улучшение качества
 
 - [ ] NER-модель для точного парсинга (ruBERT)
 - [ ] Skills taxonomy (5000+ навыков)
-- [ ] Семантический matching (Sentence-BERT)
+- [ ] Семантический matching (GigaChat Embeddings)
 - [ ] Рекомендации для кандидатов
 
-## Этап 3: Продвинутые фичи (4-6 недель)
+## Этап 3: Продвинутые фичи
 
 - [ ] Рекомендации для работодателей
 - [ ] Bias detection и mitigation
 - [ ] A/B тестирование промптов
 - [ ] Мониторинг и алерты
 
-## Этап 4: Масштабирование (ongoing)
+## Этап 4: Масштабирование
 
 - [ ] Кэширование эмбеддингов
 - [ ] Batch processing
@@ -1208,35 +1456,59 @@ class ABTestingFramework:
 
 ## Расчет для 10,000 активных пользователей
 
-| Операция | Частота | Токены/операция | Стоимость/мес |
-|----------|---------|-----------------|---------------|
-| Парсинг резюме | 1000/мес | ~2000 | ~800 ₽ |
-| Анализ вакансий | 500/мес | ~1500 | ~300 ₽ |
-| Matching (на свайп) | 50,000/мес | ~500 | ~10,000 ₽ |
-| Генерация рекомендаций | 5000/мес | ~800 | ~1,600 ₽ |
-| **Итого YandexGPT** | | | **~13,000 ₽** |
-| Sentence-BERT (self-hosted) | - | - | ~5,000 ₽ (GPU) |
-| **Общий бюджет AI** | | | **~18,000 ₽/мес** |
+| Операция | Частота | Модель | Токены/опер. | Стоимость/мес |
+|----------|---------|--------|--------------|---------------|
+| Парсинг резюме | 1,000/мес | Pro | ~2,000 | ~3,000 ₽ |
+| Анализ вакансий | 500/мес | Pro | ~1,500 | ~1,125 ₽ |
+| Matching (на свайп) | 50,000/мес | Lite | ~500 | ~5,000 ₽ |
+| Генерация рекомендаций | 5,000/мес | Lite | ~800 | ~800 ₽ |
+| Эмбеддинги | 100,000/мес | Emb | ~200 | ~800 ₽ |
+| **Итого GigaChat** | | | | **~10,725 ₽** |
+| Sentence-BERT (self-hosted) | — | — | — | ~5,000 ₽ (GPU) |
+| **Общий бюджет AI** | | | | **~16,000 ₽/мес** |
+
+---
+
+## Переменные окружения для проекта
+
+```bash
+# backend/.env
+
+# GigaChat
+GIGACHAT_CREDENTIALS=ваш_authorization_key
+GIGACHAT_SCOPE=GIGACHAT_API_PERS
+GIGACHAT_MODEL=GigaChat-2-Pro
+GIGACHAT_VERIFY_SSL_CERTS=false
+
+# Для продакшена (юрлицо)
+# GIGACHAT_SCOPE=GIGACHAT_API_CORP
+```
 
 ---
 
 ## Источники и ссылки
 
+### Документация GigaChat
+
+- [GigaChat API Overview](https://developers.sber.ru/docs/ru/gigachat/api/overview)
+- [Python SDK](https://developers.sber.ru/docs/ru/gigachain/tools/python/gigachat)
+- [REST API Reference](https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/gigachat-api)
+- [Тарифы для физлиц](https://developers.sber.ru/docs/ru/gigachat/tariffs/individual-tariffs)
+- [Тарифы для юрлиц](https://developers.sber.ru/docs/ru/gigachat/tariffs/legal-tariffs)
+- [GitHub: ai-forever/gigachat](https://github.com/ai-forever/gigachat)
+- [LangChain Integration](https://developers.sber.ru/docs/ru/gigachain/tools/python/langchain-gigachat)
+
 ### Научные статьи
+
+- [GigaChat Family: Efficient Russian Language Modeling Through MoE](https://arxiv.org/html/2506.09440v1)
 - [AI-Powered Resume Screening Using NLP and ML](https://www.researchgate.net/publication/398895882)
 - [Explainable AI in Talent Recruitment](https://www.tandfonline.com/doi/full/10.1080/23311975.2025.2570881)
 - [Fairness in AI-Driven Recruitment](https://arxiv.org/html/2405.19699v3)
-- [ConFit v2: Resume-Job Matching](https://arxiv.org/html/2502.12361v1)
-
-### Российские AI-провайдеры
-- [YandexGPT Documentation](https://yandex.cloud/en/services/yandexgpt)
-- [GigaChat API](https://developers.sber.ru/portal/products/gigachat)
-- [All YandexGPT Models 2025](https://www.datastudios.org/post/all-yandexgpt-models-available-in-2025)
 
 ### Этика AI в рекрутинге
+
 - [The Ethics of AI in Recruiting](https://mitratech.com/resource-hub/blog/the-ethics-of-ai-in-recruiting-bias-privacy-and-the-future-of-hiring/)
 - [New Research on AI and Fairness in Hiring - HBR](https://hbr.org/2025/12/new-research-on-ai-and-fairness-in-hiring)
-- [AI Bias in HRM Systems](https://www.sciencedirect.com/science/article/pii/S2590291125008113)
 
 ---
 
