@@ -56,6 +56,8 @@ export const usersApi = {
     first_name: string
     last_name: string
     phone: string
+    telegram: string
+    max_nickname: string
     city: string
   }>) => api.put('/users/me', data),
   getUser: (id: number) => api.get(`/users/${id}`),

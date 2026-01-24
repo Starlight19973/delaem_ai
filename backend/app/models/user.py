@@ -22,6 +22,8 @@ class User(Base):
     role = Column(SQLEnum(UserRole), default=UserRole.WORKER, nullable=False)
     avatar_url = Column(String(500), nullable=True)
     phone = Column(String(20), nullable=True)
+    telegram = Column(String(100), nullable=True)
+    max_nickname = Column(String(100), nullable=True)
     city = Column(String(100), nullable=True)
     is_active = Column(Boolean, default=True)
     is_verified = Column(Boolean, default=False)

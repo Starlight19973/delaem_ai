@@ -78,22 +78,40 @@ export default function HomePage() {
               <span className="text-accent-400"> Свайп-механика + AI-анализ</span> = идеальный мэтч.
             </p>
 
-            {/* CTA Buttons */}
+            {/* CTA Button */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.4 }}
-              className="flex flex-col sm:flex-row gap-4 justify-center"
+              className="flex justify-center"
             >
               <Link to="/register">
-                <Button size="lg" glow className="w-full sm:w-auto">
-                  Начать бесплатно
-                </Button>
-              </Link>
-              <Link to="/login">
-                <Button variant="secondary" size="lg" className="w-full sm:w-auto">
-                  Уже есть аккаунт
-                </Button>
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  className="relative px-12 py-4 bg-gradient-to-r from-accent-500 to-amber-500 rounded-2xl text-white text-lg font-semibold shadow-glow hover:shadow-glow-lg transition-all duration-300 overflow-hidden group"
+                >
+                  {/* Animated shine effect */}
+                  <motion.div
+                    className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -skew-x-12"
+                    initial={{ x: '-200%' }}
+                    animate={{ x: '200%' }}
+                    transition={{ repeat: Infinity, duration: 2, ease: 'linear', repeatDelay: 1 }}
+                  />
+
+                  {/* Pulse ring */}
+                  <motion.div
+                    className="absolute inset-0 rounded-2xl border-2 border-accent-400"
+                    initial={{ scale: 1, opacity: 0.5 }}
+                    animate={{ scale: 1.1, opacity: 0 }}
+                    transition={{ repeat: Infinity, duration: 1.5 }}
+                  />
+
+                  <span className="relative z-10 flex items-center gap-2">
+                    Начать
+                    <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
+                  </span>
+                </motion.button>
               </Link>
             </motion.div>
           </motion.div>

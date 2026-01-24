@@ -1,4 +1,4 @@
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Home, Search, MessageCircle, User, LogIn, Menu, X, Flame } from 'lucide-react'
 import { useState } from 'react'
@@ -8,7 +8,13 @@ import Button from '../ui/Button'
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false)
   const location = useLocation()
+  const navigate = useNavigate()
   const { isAuthenticated, user, logout } = useAuthStore()
+
+  const handleLogout = () => {
+    logout()
+    navigate('/')
+  }
 
   const navLinks = isAuthenticated
     ? [
@@ -86,7 +92,7 @@ export default function Navbar() {
                     {user?.first_name} {user?.last_name}
                   </span>
                 </div>
-                <Button variant="ghost" size="sm" onClick={logout}>
+                <Button variant="ghost" size="sm" onClick={handleLogout}>
                   Выйти
                 </Button>
               </div>

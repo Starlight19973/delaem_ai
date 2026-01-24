@@ -1,14 +1,66 @@
+import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
-import { Search, MessageCircle, User, TrendingUp, Users, Briefcase, ArrowRight, Plus, Flame, Zap, ChevronRight } from 'lucide-react'
+import { Search, MessageCircle, User, Users, Briefcase, Plus, Flame, Zap, ChevronRight, FileText, Upload, Sparkles } from 'lucide-react'
 import Card from '../components/ui/Card'
 import Button from '../components/ui/Button'
-import Badge from '../components/ui/Badge'
 import { useAuthStore } from '../store/authStore'
+import { resumesApi } from '../services/api'
+
+interface Resume {
+  id: number
+  title: string
+  desired_position: string | null
+  skills: Array<{ id: number; name: string; level: string | null }>
+  experiences: Array<{ id: number; company_name: string; position: string }>
+  education: Array<{ id: number; institution: string; degree: string | null }>
+}
 
 export default function DashboardPage() {
   const { user } = useAuthStore()
   const isWorker = user?.role === 'worker'
+
+  const [resume, setResume] = useState<Resume | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [hasResume, setHasResume] = useState(false)
+
+  // Загрузка резюме для worker
+  useEffect(() => {
+    if (isWorker) {
+      loadResume()
+    } else {
+      setLoading(false)
+    }
+  }, [isWorker])
+
+  const loadResume = async () => {
+    try {
+      const response = await resumesApi.getMyResume()
+      setResume(response.data)
+      setHasResume(true)
+    } catch {
+      setHasResume(false)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // Расчёт заполненности профиля
+  const calculateProfileCompletion = () => {
+    if (!resume) return 0
+
+    let completion = 0
+    if (user?.first_name && user?.last_name) completion += 10
+    if (resume.title) completion += 15
+    if (resume.desired_position) completion += 15
+    if (resume.skills && resume.skills.length >= 3) completion += 20
+    if (resume.experiences && resume.experiences.length > 0) completion += 25
+    if (resume.education && resume.education.length > 0) completion += 15
+
+    return Math.min(completion, 100)
+  }
+
+  const profileCompletion = calculateProfileCompletion()
 
   const quickActions = isWorker
     ? [
@@ -22,25 +74,133 @@ export default function DashboardPage() {
         { to: '/profile', label: 'Мои вакансии', icon: Briefcase, gradient: 'from-accent-600 to-amber-600' },
       ]
 
-  const stats = isWorker
-    ? [
-        { label: 'Просмотры резюме', value: '128', change: '+12%', positive: true },
-        { label: 'Отклики', value: '15', change: '+5%', positive: true },
-        { label: 'Мэтчи', value: '8', change: '+25%', positive: true },
-        { label: 'Собеседования', value: '3', change: '+50%', positive: true },
-      ]
-    : [
-        { label: 'Активные вакансии', value: '5', change: '+2', positive: true },
-        { label: 'Просмотры', value: '456', change: '+18%', positive: true },
-        { label: 'Кандидаты', value: '42', change: '+15%', positive: true },
-        { label: 'Мэтчи', value: '12', change: '+33%', positive: true },
-      ]
+  if (loading) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 py-8">
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-accent-500"></div>
+        </div>
+      </div>
+    )
+  }
 
-  const recentActivity = [
-    { action: 'Новый мэтч', target: 'Яндекс - Frontend Developer', time: '5 мин назад', type: 'match' },
-    { action: 'Просмотр', target: 'VK - Senior React Developer', time: '1 час назад', type: 'view' },
-    { action: 'Сообщение', target: 'Тинькофф - Product Manager', time: '2 часа назад', type: 'message' },
-  ]
+  // Worker без резюме - только CTA создать резюме на всю страницу
+  if (isWorker && !hasResume) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-8">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-8 text-center"
+        >
+          <div className="flex items-center justify-center gap-3 mb-2">
+            <motion.div
+              animate={{ rotate: [0, 10, -10, 0] }}
+              transition={{ repeat: Infinity, duration: 2, repeatDelay: 3 }}
+            >
+              <Flame className="text-accent-500" size={32} />
+            </motion.div>
+            <h1 className="text-3xl font-bold text-white">
+              Привет, <span className="gradient-text">{user?.first_name}</span>!
+            </h1>
+          </div>
+          <p className="text-dark-200">
+            Давайте создадим ваше резюме и начнём поиск работы
+          </p>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+        >
+          <Card variant="gradient" className="relative overflow-hidden">
+            {/* Background pattern */}
+            <div className="absolute inset-0 opacity-5">
+              <div className="absolute inset-0" style={{
+                backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.4'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
+              }} />
+            </div>
+
+            <div className="relative z-10 text-center py-12">
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ delay: 0.2, type: 'spring' }}
+                className="w-24 h-24 bg-gradient-to-br from-accent-500 to-amber-500 rounded-3xl flex items-center justify-center mx-auto mb-8 shadow-glow"
+              >
+                <FileText className="text-white" size={48} />
+              </motion.div>
+
+              <h2 className="text-3xl font-bold text-white mb-4">
+                Создайте своё резюме
+              </h2>
+              <p className="text-dark-200 mb-8 max-w-lg mx-auto text-lg">
+                Заполните профиль, чтобы работодатели могли найти вас и начните свайпать вакансии мечты
+              </p>
+
+              <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                <Link to="/profile">
+                  <Button size="lg" glow className="w-full sm:w-auto text-lg px-8 py-4">
+                    <Plus size={24} className="mr-2" />
+                    Создать резюме
+                  </Button>
+                </Link>
+                <Button variant="secondary" size="lg" className="w-full sm:w-auto text-lg px-8 py-4" disabled>
+                  <Upload size={24} className="mr-2" />
+                  Загрузить PDF
+                  <span className="ml-2 text-xs bg-dark-600 px-2 py-0.5 rounded-full">скоро</span>
+                </Button>
+              </div>
+
+              {/* Tips */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.4 }}
+                className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6 text-left"
+              >
+                {[
+                  {
+                    icon: FileText,
+                    title: 'Заполните профиль',
+                    description: 'Укажите навыки, опыт и желаемую должность',
+                  },
+                  {
+                    icon: Zap,
+                    title: 'AI подберёт вакансии',
+                    description: 'Умный алгоритм найдёт подходящие предложения',
+                  },
+                  {
+                    icon: Search,
+                    title: 'Свайпайте и находите',
+                    description: 'Лайкните вакансию — и ждите мэтч от работодателя',
+                  },
+                ].map((tip, index) => {
+                  const Icon = tip.icon
+                  return (
+                    <motion.div
+                      key={tip.title}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.5 + index * 0.1 }}
+                      className="p-6 bg-dark-800/50 backdrop-blur-sm rounded-2xl border border-dark-600/50"
+                    >
+                      <div className="w-12 h-12 bg-accent-500/20 rounded-xl flex items-center justify-center mb-4">
+                        <Icon size={24} className="text-accent-400" />
+                      </div>
+                      <h3 className="font-semibold text-white mb-2">{tip.title}</h3>
+                      <p className="text-dark-300 text-sm">{tip.description}</p>
+                    </motion.div>
+                  )
+                })}
+              </motion.div>
+            </div>
+          </Card>
+        </motion.div>
+      </div>
+    )
+  }
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
@@ -62,10 +222,7 @@ export default function DashboardPage() {
           </h1>
         </div>
         <p className="text-dark-200">
-          {isWorker
-            ? 'Найдите работу мечты сегодня'
-            : 'Найдите идеального кандидата'
-          }
+          {isWorker ? 'Найдите работу мечты сегодня' : 'Найдите идеального кандидата'}
         </p>
       </motion.div>
 
@@ -115,101 +272,118 @@ export default function DashboardPage() {
         })}
       </motion.div>
 
-      {/* Stats Grid */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.3 }}
-        className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8"
-      >
-        {stats.map((stat, index) => (
-          <motion.div
-            key={stat.label}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 + index * 0.05 }}
-          >
-            <Card variant="glass" className="relative overflow-hidden">
-              {/* Subtle glow effect */}
-              <div className="absolute top-0 right-0 w-20 h-20 bg-accent-500/10 rounded-full blur-2xl" />
-
-              <div className="relative">
-                <p className="text-sm text-dark-300 mb-1">{stat.label}</p>
-                <div className="flex items-end justify-between">
-                  <p className="text-3xl font-bold text-white">{stat.value}</p>
-                  <Badge variant={stat.positive ? 'success' : 'danger'} className="text-xs">
-                    {stat.change}
-                  </Badge>
-                </div>
-              </div>
-            </Card>
-          </motion.div>
-        ))}
-      </motion.div>
-
       {/* Main Content Grid */}
       <div className="grid lg:grid-cols-3 gap-6">
-        {/* Recent Activity */}
+        {/* Left column - Tips or Resume preview */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
+          transition={{ delay: 0.3 }}
           className="lg:col-span-2"
         >
-          <Card hover={false} variant="glass">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-semibold text-white flex items-center gap-2">
-                <Zap size={20} className="text-accent-400" />
-                Последняя активность
-              </h2>
-              <TrendingUp className="text-dark-400" size={20} />
-            </div>
+          {isWorker && hasResume && resume ? (
+            // Превью резюме
+            <Card hover={false} variant="glass">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl font-semibold text-white flex items-center gap-2">
+                  <FileText size={20} className="text-accent-400" />
+                  Ваше резюме
+                </h2>
+                <Link to="/profile">
+                  <Button variant="ghost" size="sm">
+                    Редактировать
+                  </Button>
+                </Link>
+              </div>
 
-            <div className="space-y-3">
-              {recentActivity.map((item, index) => (
-                <motion.div
-                  key={index}
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.5 + index * 0.1 }}
-                  className="flex items-center justify-between p-4 bg-dark-700/50 rounded-xl hover:bg-dark-700 transition-colors border border-dark-600/50 hover:border-accent-500/20 cursor-pointer group"
-                >
-                  <div className="flex items-center gap-4">
-                    <div
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-                        item.type === 'match'
-                          ? 'bg-success-500/20 text-success-400 border border-success-500/30'
-                          : item.type === 'message'
-                          ? 'bg-accent-500/20 text-accent-400 border border-accent-500/30'
-                          : 'bg-dark-600 text-dark-200 border border-dark-500'
-                      }`}
-                    >
-                      {item.type === 'match' ? (
-                        <Users size={18} />
-                      ) : item.type === 'message' ? (
-                        <MessageCircle size={18} />
-                      ) : (
-                        <Search size={18} />
+              <div className="space-y-4">
+                <div className="p-4 bg-dark-700/50 rounded-xl border border-dark-600/50">
+                  <h3 className="font-semibold text-white mb-1">{resume.title || 'Без названия'}</h3>
+                  {resume.desired_position && (
+                    <p className="text-dark-300">{resume.desired_position}</p>
+                  )}
+                </div>
+
+                {resume.skills && resume.skills.length > 0 && (
+                  <div className="p-4 bg-dark-700/50 rounded-xl border border-dark-600/50">
+                    <h4 className="text-sm text-dark-300 mb-2">Навыки</h4>
+                    <div className="flex flex-wrap gap-2">
+                      {resume.skills.slice(0, 5).map((skill) => (
+                        <span
+                          key={skill.id}
+                          className="px-3 py-1 bg-accent-500/20 text-accent-400 rounded-full text-sm border border-accent-500/30"
+                        >
+                          {skill.name}
+                        </span>
+                      ))}
+                      {resume.skills.length > 5 && (
+                        <span className="px-3 py-1 bg-dark-600 text-dark-300 rounded-full text-sm">
+                          +{resume.skills.length - 5}
+                        </span>
                       )}
                     </div>
-                    <div>
-                      <p className="font-medium text-white">{item.action}</p>
-                      <p className="text-sm text-dark-300">{item.target}</p>
-                    </div>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <span className="text-sm text-dark-400">{item.time}</span>
-                    <ChevronRight size={18} className="text-dark-500 opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </div>
-                </motion.div>
-              ))}
-            </div>
+                )}
 
-            <Button variant="ghost" className="w-full mt-4">
-              Показать всё
-              <ArrowRight className="ml-2" size={18} />
-            </Button>
-          </Card>
+                {resume.experiences && resume.experiences.length > 0 && (
+                  <div className="p-4 bg-dark-700/50 rounded-xl border border-dark-600/50">
+                    <h4 className="text-sm text-dark-300 mb-2">Последний опыт</h4>
+                    <p className="font-medium text-white">{resume.experiences[0].position}</p>
+                    <p className="text-dark-400">{resume.experiences[0].company_name}</p>
+                  </div>
+                )}
+              </div>
+            </Card>
+          ) : (
+            // Советы для новых пользователей
+            <Card hover={false} variant="glass">
+              <div className="flex items-center gap-2 mb-6">
+                <Sparkles size={20} className="text-amber-400" />
+                <h2 className="text-xl font-semibold text-white">
+                  Как найти работу быстрее
+                </h2>
+              </div>
+
+              <div className="space-y-4">
+                {[
+                  {
+                    title: 'Создайте полное резюме',
+                    description: 'Профили с фото получают на 40% больше откликов',
+                    icon: FileText,
+                  },
+                  {
+                    title: 'Укажите ключевые навыки',
+                    description: 'AI подберёт вакансии, соответствующие вашему опыту',
+                    icon: Zap,
+                  },
+                  {
+                    title: 'Свайпайте регулярно',
+                    description: 'Новые вакансии появляются каждый день',
+                    icon: Search,
+                  },
+                ].map((tip, index) => {
+                  const Icon = tip.icon
+                  return (
+                    <motion.div
+                      key={tip.title}
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: 0.4 + index * 0.1 }}
+                      className="flex items-start gap-4 p-4 bg-dark-700/50 rounded-xl border border-dark-600/50"
+                    >
+                      <div className="w-10 h-10 bg-accent-500/20 rounded-xl flex items-center justify-center flex-shrink-0">
+                        <Icon size={20} className="text-accent-400" />
+                      </div>
+                      <div>
+                        <h3 className="font-medium text-white mb-1">{tip.title}</h3>
+                        <p className="text-sm text-dark-300">{tip.description}</p>
+                      </div>
+                    </motion.div>
+                  )
+                })}
+              </div>
+            </Card>
+          )}
         </motion.div>
 
         {/* Sidebar */}
@@ -220,27 +394,53 @@ export default function DashboardPage() {
           className="space-y-6"
         >
           {/* Profile Completion */}
-          <Card hover={false} variant="glass">
-            <h3 className="font-semibold text-white mb-4">Заполненность профиля</h3>
-            <div className="relative pt-1">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-medium text-accent-400">75%</span>
+          {isWorker && (
+            <Card hover={false} variant="glass">
+              <h3 className="font-semibold text-white mb-4">Заполненность профиля</h3>
+              <div className="relative pt-1">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-sm font-medium text-accent-400">{profileCompletion}%</span>
+                </div>
+                <div className="overflow-hidden h-2 rounded-full bg-dark-700">
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${profileCompletion}%` }}
+                    transition={{ delay: 0.6, duration: 0.8 }}
+                    className="h-full bg-gradient-to-r from-accent-500 to-amber-500 rounded-full shadow-glow-sm"
+                  />
+                </div>
               </div>
-              <div className="overflow-hidden h-2 rounded-full bg-dark-700">
-                <motion.div
-                  initial={{ width: 0 }}
-                  animate={{ width: '75%' }}
-                  transition={{ delay: 0.6, duration: 0.8 }}
-                  className="h-full bg-gradient-to-r from-accent-500 to-amber-500 rounded-full shadow-glow-sm"
-                />
-              </div>
-            </div>
-            <Link to="/profile">
-              <Button variant="secondary" size="sm" className="w-full mt-4">
-                Заполнить профиль
-              </Button>
-            </Link>
-          </Card>
+
+              {profileCompletion < 100 && (
+                <div className="mt-4 space-y-2">
+                  {!hasResume && (
+                    <p className="text-sm text-dark-300 flex items-center gap-2">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                      Создайте резюме (+30%)
+                    </p>
+                  )}
+                  {hasResume && resume && (!resume.skills || resume.skills.length < 3) && (
+                    <p className="text-sm text-dark-300 flex items-center gap-2">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                      Добавьте навыки (+20%)
+                    </p>
+                  )}
+                  {hasResume && resume && (!resume.experiences || resume.experiences.length === 0) && (
+                    <p className="text-sm text-dark-300 flex items-center gap-2">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                      Добавьте опыт работы (+25%)
+                    </p>
+                  )}
+                </div>
+              )}
+
+              <Link to="/profile">
+                <Button variant="secondary" size="sm" className="w-full mt-4">
+                  {hasResume ? 'Редактировать профиль' : 'Создать резюме'}
+                </Button>
+              </Link>
+            </Card>
+          )}
 
           {/* Quick Tips */}
           <Card hover={false} variant="glass">
@@ -264,7 +464,7 @@ export default function DashboardPage() {
             </ul>
           </Card>
 
-          {/* Add Vacancy/Resume */}
+          {/* Add Vacancy for employer */}
           {!isWorker && (
             <Link to="/profile">
               <Card className="bg-gradient-to-br from-accent-500/10 to-amber-500/10 border-accent-500/30 cursor-pointer group" variant="glow">

@@ -16,6 +16,8 @@ class UserBase(BaseModel):
     last_name: str
     role: UserRole = UserRole.WORKER
     phone: Optional[str] = None
+    telegram: Optional[str] = None
+    max_nickname: Optional[str] = None
     city: Optional[str] = None
     company_name: Optional[str] = None
     company_description: Optional[str] = None
@@ -30,6 +32,8 @@ class UserUpdate(BaseModel):
     first_name: Optional[str] = None
     last_name: Optional[str] = None
     phone: Optional[str] = None
+    telegram: Optional[str] = None
+    max_nickname: Optional[str] = None
     city: Optional[str] = None
     avatar_url: Optional[str] = None
     company_name: Optional[str] = None
