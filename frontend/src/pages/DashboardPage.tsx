@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
-import { Search, MessageCircle, User, TrendingUp, Users, Briefcase, ArrowRight, Plus } from 'lucide-react'
+import { Search, MessageCircle, User, TrendingUp, Users, Briefcase, ArrowRight, Plus, Flame, Zap, ChevronRight } from 'lucide-react'
 import Card from '../components/ui/Card'
 import Button from '../components/ui/Button'
 import Badge from '../components/ui/Badge'
@@ -12,29 +12,35 @@ export default function DashboardPage() {
 
   const quickActions = isWorker
     ? [
-        { to: '/swipe', label: 'Найти вакансию', icon: Search, color: 'from-primary-500 to-primary-600' },
-        { to: '/messages', label: 'Сообщения', icon: MessageCircle, color: 'from-secondary-500 to-secondary-600' },
-        { to: '/profile', label: 'Мое резюме', icon: User, color: 'from-accent-500 to-accent-600' },
+        { to: '/swipe', label: 'Найти вакансию', icon: Search, gradient: 'from-accent-500 to-amber-500' },
+        { to: '/messages', label: 'Сообщения', icon: MessageCircle, gradient: 'from-amber-500 to-accent-600' },
+        { to: '/profile', label: 'Мое резюме', icon: User, gradient: 'from-accent-600 to-amber-600' },
       ]
     : [
-        { to: '/swipe', label: 'Найти кандидата', icon: Users, color: 'from-primary-500 to-primary-600' },
-        { to: '/messages', label: 'Сообщения', icon: MessageCircle, color: 'from-secondary-500 to-secondary-600' },
-        { to: '/profile', label: 'Мои вакансии', icon: Briefcase, color: 'from-accent-500 to-accent-600' },
+        { to: '/swipe', label: 'Найти кандидата', icon: Users, gradient: 'from-accent-500 to-amber-500' },
+        { to: '/messages', label: 'Сообщения', icon: MessageCircle, gradient: 'from-amber-500 to-accent-600' },
+        { to: '/profile', label: 'Мои вакансии', icon: Briefcase, gradient: 'from-accent-600 to-amber-600' },
       ]
 
   const stats = isWorker
     ? [
-        { label: 'Просмотры резюме', value: '128', change: '+12%' },
-        { label: 'Отклики', value: '15', change: '+5%' },
-        { label: 'Мэтчи', value: '8', change: '+25%' },
-        { label: 'Собеседования', value: '3', change: '+50%' },
+        { label: 'Просмотры резюме', value: '128', change: '+12%', positive: true },
+        { label: 'Отклики', value: '15', change: '+5%', positive: true },
+        { label: 'Мэтчи', value: '8', change: '+25%', positive: true },
+        { label: 'Собеседования', value: '3', change: '+50%', positive: true },
       ]
     : [
-        { label: 'Активные вакансии', value: '5', change: '+2' },
-        { label: 'Просмотры', value: '456', change: '+18%' },
-        { label: 'Кандидаты', value: '42', change: '+15%' },
-        { label: 'Мэтчи', value: '12', change: '+33%' },
+        { label: 'Активные вакансии', value: '5', change: '+2', positive: true },
+        { label: 'Просмотры', value: '456', change: '+18%', positive: true },
+        { label: 'Кандидаты', value: '42', change: '+15%', positive: true },
+        { label: 'Мэтчи', value: '12', change: '+33%', positive: true },
       ]
+
+  const recentActivity = [
+    { action: 'Новый мэтч', target: 'Яндекс - Frontend Developer', time: '5 мин назад', type: 'match' },
+    { action: 'Просмотр', target: 'VK - Senior React Developer', time: '1 час назад', type: 'view' },
+    { action: 'Сообщение', target: 'Тинькофф - Product Manager', time: '2 часа назад', type: 'message' },
+  ]
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
@@ -44,10 +50,18 @@ export default function DashboardPage() {
         animate={{ opacity: 1, y: 0 }}
         className="mb-8"
       >
-        <h1 className="text-3xl font-bold text-gray-900">
-          Привет, {user?.first_name}!
-        </h1>
-        <p className="text-gray-600 mt-2">
+        <div className="flex items-center gap-3 mb-2">
+          <motion.div
+            animate={{ rotate: [0, 10, -10, 0] }}
+            transition={{ repeat: Infinity, duration: 2, repeatDelay: 3 }}
+          >
+            <Flame className="text-accent-500" size={28} />
+          </motion.div>
+          <h1 className="text-3xl font-bold text-white">
+            Привет, <span className="gradient-text">{user?.first_name}</span>!
+          </h1>
+        </div>
+        <p className="text-dark-200">
           {isWorker
             ? 'Найдите работу мечты сегодня'
             : 'Найдите идеального кандидата'
@@ -70,16 +84,30 @@ export default function DashboardPage() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 + index * 0.1 }}
-                whileHover={{ scale: 1.02 }}
+                whileHover={{ scale: 1.02, y: -4 }}
                 whileTap={{ scale: 0.98 }}
-                className={`relative overflow-hidden rounded-2xl bg-gradient-to-r ${action.color} p-6 text-white cursor-pointer`}
+                className={`relative overflow-hidden rounded-2xl bg-gradient-to-r ${action.gradient} p-6 cursor-pointer shadow-glow-sm hover:shadow-glow transition-all duration-300`}
               >
-                <div className="relative z-10">
-                  <Icon size={32} className="mb-4" />
-                  <h3 className="text-xl font-semibold">{action.label}</h3>
+                {/* Pattern overlay */}
+                <div className="absolute inset-0 opacity-10">
+                  <div className="absolute inset-0" style={{
+                    backgroundImage: `url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.4' fill-rule='evenodd'%3E%3Ccircle cx='3' cy='3' r='3'/%3E%3Ccircle cx='13' cy='13' r='3'/%3E%3C/g%3E%3C/svg%3E")`,
+                  }} />
                 </div>
-                <div className="absolute right-0 bottom-0 opacity-20">
-                  <Icon size={120} />
+
+                <div className="relative z-10">
+                  <div className="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center mb-4">
+                    <Icon size={24} className="text-white" />
+                  </div>
+                  <h3 className="text-xl font-semibold text-white flex items-center gap-2">
+                    {action.label}
+                    <ChevronRight size={20} className="opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </h3>
+                </div>
+
+                {/* Large background icon */}
+                <div className="absolute -right-4 -bottom-4 opacity-10">
+                  <Icon size={100} />
                 </div>
               </motion.div>
             </Link>
@@ -101,13 +129,18 @@ export default function DashboardPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 + index * 0.05 }}
           >
-            <Card>
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-sm text-gray-500">{stat.label}</p>
-                  <p className="text-3xl font-bold mt-1">{stat.value}</p>
+            <Card variant="glass" className="relative overflow-hidden">
+              {/* Subtle glow effect */}
+              <div className="absolute top-0 right-0 w-20 h-20 bg-accent-500/10 rounded-full blur-2xl" />
+
+              <div className="relative">
+                <p className="text-sm text-dark-300 mb-1">{stat.label}</p>
+                <div className="flex items-end justify-between">
+                  <p className="text-3xl font-bold text-white">{stat.value}</p>
+                  <Badge variant={stat.positive ? 'success' : 'danger'} className="text-xs">
+                    {stat.change}
+                  </Badge>
                 </div>
-                <Badge variant="success">{stat.change}</Badge>
               </div>
             </Card>
           </motion.div>
@@ -123,33 +156,32 @@ export default function DashboardPage() {
           transition={{ delay: 0.4 }}
           className="lg:col-span-2"
         >
-          <Card hover={false}>
+          <Card hover={false} variant="glass">
             <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-semibold">Последняя активность</h2>
-              <TrendingUp className="text-gray-400" size={20} />
+              <h2 className="text-xl font-semibold text-white flex items-center gap-2">
+                <Zap size={20} className="text-accent-400" />
+                Последняя активность
+              </h2>
+              <TrendingUp className="text-dark-400" size={20} />
             </div>
 
-            <div className="space-y-4">
-              {[
-                { action: 'Новый мэтч', target: 'Яндекс - Frontend Developer', time: '5 мин назад', type: 'match' },
-                { action: 'Просмотр', target: 'VK - Senior React Developer', time: '1 час назад', type: 'view' },
-                { action: 'Сообщение', target: 'Тинькофф - Product Manager', time: '2 часа назад', type: 'message' },
-              ].map((item, index) => (
+            <div className="space-y-3">
+              {recentActivity.map((item, index) => (
                 <motion.div
                   key={index}
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.5 + index * 0.1 }}
-                  className="flex items-center justify-between p-4 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors"
+                  className="flex items-center justify-between p-4 bg-dark-700/50 rounded-xl hover:bg-dark-700 transition-colors border border-dark-600/50 hover:border-accent-500/20 cursor-pointer group"
                 >
                   <div className="flex items-center gap-4">
                     <div
-                      className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                         item.type === 'match'
-                          ? 'bg-success-100 text-success-600'
+                          ? 'bg-success-500/20 text-success-400 border border-success-500/30'
                           : item.type === 'message'
-                          ? 'bg-primary-100 text-primary-600'
-                          : 'bg-gray-200 text-gray-600'
+                          ? 'bg-accent-500/20 text-accent-400 border border-accent-500/30'
+                          : 'bg-dark-600 text-dark-200 border border-dark-500'
                       }`}
                     >
                       {item.type === 'match' ? (
@@ -161,11 +193,14 @@ export default function DashboardPage() {
                       )}
                     </div>
                     <div>
-                      <p className="font-medium text-gray-900">{item.action}</p>
-                      <p className="text-sm text-gray-500">{item.target}</p>
+                      <p className="font-medium text-white">{item.action}</p>
+                      <p className="text-sm text-dark-300">{item.target}</p>
                     </div>
                   </div>
-                  <span className="text-sm text-gray-400">{item.time}</span>
+                  <div className="flex items-center gap-3">
+                    <span className="text-sm text-dark-400">{item.time}</span>
+                    <ChevronRight size={18} className="text-dark-500 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </div>
                 </motion.div>
               ))}
             </div>
@@ -185,18 +220,18 @@ export default function DashboardPage() {
           className="space-y-6"
         >
           {/* Profile Completion */}
-          <Card hover={false}>
-            <h3 className="font-semibold mb-4">Заполненность профиля</h3>
+          <Card hover={false} variant="glass">
+            <h3 className="font-semibold text-white mb-4">Заполненность профиля</h3>
             <div className="relative pt-1">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-medium text-primary-600">75%</span>
+                <span className="text-sm font-medium text-accent-400">75%</span>
               </div>
-              <div className="overflow-hidden h-2 rounded-full bg-gray-100">
+              <div className="overflow-hidden h-2 rounded-full bg-dark-700">
                 <motion.div
                   initial={{ width: 0 }}
                   animate={{ width: '75%' }}
                   transition={{ delay: 0.6, duration: 0.8 }}
-                  className="h-full bg-gradient-to-r from-primary-500 to-secondary-500 rounded-full"
+                  className="h-full bg-gradient-to-r from-accent-500 to-amber-500 rounded-full shadow-glow-sm"
                 />
               </div>
             </div>
@@ -208,19 +243,22 @@ export default function DashboardPage() {
           </Card>
 
           {/* Quick Tips */}
-          <Card hover={false}>
-            <h3 className="font-semibold mb-4">Советы</h3>
-            <ul className="space-y-3 text-sm text-gray-600">
-              <li className="flex items-start gap-2">
-                <span className="text-primary-500">•</span>
+          <Card hover={false} variant="glass">
+            <h3 className="font-semibold text-white mb-4 flex items-center gap-2">
+              <Zap size={18} className="text-amber-400" />
+              Советы
+            </h3>
+            <ul className="space-y-3 text-sm text-dark-200">
+              <li className="flex items-start gap-3">
+                <span className="w-1.5 h-1.5 rounded-full bg-accent-500 mt-2 flex-shrink-0" />
                 Добавьте фото для увеличения откликов на 40%
               </li>
-              <li className="flex items-start gap-2">
-                <span className="text-primary-500">•</span>
+              <li className="flex items-start gap-3">
+                <span className="w-1.5 h-1.5 rounded-full bg-accent-500 mt-2 flex-shrink-0" />
                 Укажите ключевые навыки для лучшего мэтчинга
               </li>
-              <li className="flex items-start gap-2">
-                <span className="text-primary-500">•</span>
+              <li className="flex items-start gap-3">
+                <span className="w-1.5 h-1.5 rounded-full bg-accent-500 mt-2 flex-shrink-0" />
                 Обновляйте резюме регулярно
               </li>
             </ul>
@@ -229,14 +267,14 @@ export default function DashboardPage() {
           {/* Add Vacancy/Resume */}
           {!isWorker && (
             <Link to="/profile">
-              <Card className="bg-gradient-to-br from-primary-50 to-secondary-50 border-primary-100 cursor-pointer">
+              <Card className="bg-gradient-to-br from-accent-500/10 to-amber-500/10 border-accent-500/30 cursor-pointer group" variant="glow">
                 <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-primary-100 rounded-xl flex items-center justify-center">
-                    <Plus className="text-primary-600" size={24} />
+                  <div className="w-12 h-12 bg-accent-500/20 rounded-xl flex items-center justify-center border border-accent-500/30 group-hover:bg-accent-500/30 transition-colors">
+                    <Plus className="text-accent-400" size={24} />
                   </div>
                   <div>
-                    <h3 className="font-semibold">Добавить вакансию</h3>
-                    <p className="text-sm text-gray-500">Найдите идеального кандидата</p>
+                    <h3 className="font-semibold text-white">Добавить вакансию</h3>
+                    <p className="text-sm text-dark-300">Найдите идеального кандидата</p>
                   </div>
                 </div>
               </Card>

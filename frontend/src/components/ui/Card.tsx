@@ -1,30 +1,48 @@
-import { HTMLAttributes, forwardRef } from 'react'
+import { forwardRef } from 'react'
 import { motion } from 'framer-motion'
 import { clsx } from 'clsx'
 
-interface CardProps extends HTMLAttributes<HTMLDivElement> {
-  variant?: 'default' | 'glass' | 'gradient'
+interface CardProps {
+  variant?: 'default' | 'glass' | 'gradient' | 'glow'
   hover?: boolean
+  padding?: 'none' | 'sm' | 'md' | 'lg'
+  className?: string
+  children?: React.ReactNode
+  onClick?: () => void
 }
 
 const Card = forwardRef<HTMLDivElement, CardProps>(
-  ({ className, variant = 'default', hover = true, children, ...props }, ref) => {
+  ({ className, variant = 'default', hover = true, padding = 'md', children, onClick }, ref) => {
     const variants = {
-      default: 'bg-white border border-gray-100',
-      glass: 'bg-white/80 backdrop-blur-lg border border-white/20',
-      gradient: 'bg-gradient-to-br from-white to-gray-50 border border-gray-100',
+      default: 'bg-dark-800/80 border border-dark-600/50',
+      glass: 'bg-dark-800/40 backdrop-blur-2xl border border-white/5 shadow-inner-glow',
+      gradient: 'bg-gradient-to-br from-dark-800 to-dark-900 border border-dark-600/50',
+      glow: 'bg-dark-800/80 border border-accent-500/30 shadow-glow-sm',
+    }
+
+    const paddings = {
+      none: 'p-0',
+      sm: 'p-4',
+      md: 'p-6',
+      lg: 'p-8',
     }
 
     return (
       <motion.div
         ref={ref}
-        whileHover={hover ? { y: -4, boxShadow: '0 20px 40px rgba(0,0,0,0.1)' } : undefined}
+        whileHover={hover ? {
+          y: -4,
+          borderColor: 'rgba(255, 122, 15, 0.3)',
+          boxShadow: '0 0 30px rgba(255, 122, 15, 0.15)'
+        } : undefined}
+        transition={{ duration: 0.3 }}
         className={clsx(
-          'rounded-2xl shadow-sm p-6 transition-all duration-300',
+          'rounded-2xl backdrop-blur-xl transition-all duration-300',
           variants[variant],
+          paddings[padding],
           className
         )}
-        {...props}
+        onClick={onClick}
       >
         {children}
       </motion.div>

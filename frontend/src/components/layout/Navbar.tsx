@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
-import { motion } from 'framer-motion'
-import { Home, Search, MessageCircle, User, LogIn, Menu, X } from 'lucide-react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { Home, Search, MessageCircle, User, LogIn, Menu, X, Flame } from 'lucide-react'
 import { useState } from 'react'
 import { useAuthStore } from '../../store/authStore'
 import Button from '../ui/Button'
@@ -20,20 +20,22 @@ export default function Navbar() {
     : []
 
   return (
-    <nav className="sticky top-0 z-50 bg-white/80 backdrop-blur-lg border-b border-gray-100">
+    <nav className="sticky top-0 z-50 bg-dark-900/80 backdrop-blur-xl border-b border-dark-700/50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2">
+          <Link to="/" className="flex items-center gap-3 group">
             <motion.div
-              whileHover={{ rotate: 360 }}
+              whileHover={{ rotate: 360, scale: 1.1 }}
               transition={{ duration: 0.5 }}
-              className="w-10 h-10 bg-gradient-to-br from-primary-500 to-secondary-500 rounded-xl flex items-center justify-center"
+              className="relative w-10 h-10 bg-gradient-to-br from-accent-500 to-amber-500 rounded-xl flex items-center justify-center shadow-glow-sm group-hover:shadow-glow"
             >
-              <span className="text-white font-bold text-xl">D</span>
+              <Flame className="text-white" size={22} />
+              {/* Glow ring */}
+              <div className="absolute inset-0 rounded-xl bg-accent-500/20 animate-ping opacity-0 group-hover:opacity-75" />
             </motion.div>
-            <span className="text-xl font-bold bg-gradient-to-r from-primary-600 to-secondary-600 bg-clip-text text-transparent">
-              Delaem
+            <span className="text-xl font-bold">
+              <span className="gradient-text">Delaem</span>
             </span>
           </Link>
 
@@ -46,18 +48,25 @@ export default function Navbar() {
                 <Link
                   key={link.to}
                   to={link.to}
-                  className={`relative px-4 py-2 rounded-lg flex items-center gap-2 transition-all ${
-                    isActive
-                      ? 'text-primary-600'
-                      : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
-                  }`}
+                  className="relative px-4 py-2 rounded-xl flex items-center gap-2 transition-all duration-300"
                 >
-                  <Icon size={18} />
-                  <span className="font-medium">{link.label}</span>
+                  <motion.div
+                    className={`flex items-center gap-2 ${
+                      isActive
+                        ? 'text-accent-400'
+                        : 'text-dark-200 hover:text-white'
+                    }`}
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                  >
+                    <Icon size={18} />
+                    <span className="font-medium">{link.label}</span>
+                  </motion.div>
                   {isActive && (
                     <motion.div
                       layoutId="activeNav"
-                      className="absolute inset-0 bg-primary-50 rounded-lg -z-10"
+                      className="absolute inset-0 bg-accent-500/10 border border-accent-500/30 rounded-xl -z-10"
+                      transition={{ type: 'spring', bounce: 0.2, duration: 0.6 }}
                     />
                   )}
                 </Link>
@@ -69,9 +78,14 @@ export default function Navbar() {
           <div className="hidden md:flex items-center gap-3">
             {isAuthenticated ? (
               <div className="flex items-center gap-4">
-                <span className="text-sm text-gray-600">
-                  {user?.first_name} {user?.last_name}
-                </span>
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-accent-500 to-amber-500 flex items-center justify-center text-white text-sm font-semibold">
+                    {user?.first_name?.charAt(0)}
+                  </div>
+                  <span className="text-sm text-dark-100">
+                    {user?.first_name} {user?.last_name}
+                  </span>
+                </div>
                 <Button variant="ghost" size="sm" onClick={logout}>
                   Выйти
                 </Button>
@@ -92,53 +106,61 @@ export default function Navbar() {
           </div>
 
           {/* Mobile Menu Button */}
-          <button
+          <motion.button
+            whileTap={{ scale: 0.9 }}
             onClick={() => setIsOpen(!isOpen)}
-            className="md:hidden p-2 rounded-lg hover:bg-gray-100"
+            className="md:hidden p-2 rounded-xl hover:bg-dark-700 text-dark-100"
           >
             {isOpen ? <X size={24} /> : <Menu size={24} />}
-          </button>
+          </motion.button>
         </div>
       </div>
 
       {/* Mobile Menu */}
-      {isOpen && (
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -10 }}
-          className="md:hidden bg-white border-b border-gray-100 py-4"
-        >
-          <div className="px-4 space-y-2">
-            {navLinks.map((link) => {
-              const Icon = link.icon
-              return (
-                <Link
-                  key={link.to}
-                  to={link.to}
-                  onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-3 px-4 py-3 rounded-lg text-gray-600 hover:bg-gray-100"
-                >
-                  <Icon size={20} />
-                  <span>{link.label}</span>
-                </Link>
-              )
-            })}
-            {!isAuthenticated && (
-              <div className="pt-4 space-y-2 border-t border-gray-100">
-                <Link to="/login" onClick={() => setIsOpen(false)}>
-                  <Button variant="secondary" className="w-full">
-                    Войти
-                  </Button>
-                </Link>
-                <Link to="/register" onClick={() => setIsOpen(false)}>
-                  <Button className="w-full">Регистрация</Button>
-                </Link>
-              </div>
-            )}
-          </div>
-        </motion.div>
-      )}
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            className="md:hidden bg-dark-800/95 backdrop-blur-xl border-b border-dark-700"
+          >
+            <div className="px-4 py-4 space-y-2">
+              {navLinks.map((link) => {
+                const Icon = link.icon
+                const isActive = location.pathname === link.to
+                return (
+                  <Link
+                    key={link.to}
+                    to={link.to}
+                    onClick={() => setIsOpen(false)}
+                    className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
+                      isActive
+                        ? 'bg-accent-500/10 text-accent-400 border border-accent-500/30'
+                        : 'text-dark-100 hover:bg-dark-700'
+                    }`}
+                  >
+                    <Icon size={20} />
+                    <span className="font-medium">{link.label}</span>
+                  </Link>
+                )
+              })}
+              {!isAuthenticated && (
+                <div className="pt-4 space-y-2 border-t border-dark-700">
+                  <Link to="/login" onClick={() => setIsOpen(false)}>
+                    <Button variant="secondary" className="w-full">
+                      Войти
+                    </Button>
+                  </Link>
+                  <Link to="/register" onClick={() => setIsOpen(false)}>
+                    <Button className="w-full">Регистрация</Button>
+                  </Link>
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </nav>
   )
 }

@@ -3,24 +3,26 @@ import { clsx } from 'clsx'
 
 interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   variant?: 'primary' | 'secondary' | 'success' | 'accent' | 'danger'
+  glow?: boolean
 }
 
 const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
-  ({ className, variant = 'primary', children, ...props }, ref) => {
+  ({ className, variant = 'primary', glow = false, children, ...props }, ref) => {
     const variants = {
-      primary: 'bg-primary-100 text-primary-700',
-      secondary: 'bg-secondary-100 text-secondary-700',
-      success: 'bg-success-100 text-success-600',
-      accent: 'bg-accent-100 text-accent-700',
-      danger: 'bg-danger-100 text-danger-500',
+      primary: 'bg-accent-500/20 text-accent-400 border-accent-500/30',
+      secondary: 'bg-dark-600 text-dark-100 border-dark-500',
+      success: 'bg-success-500/20 text-success-400 border-success-500/30',
+      accent: 'bg-amber-500/20 text-amber-400 border-amber-500/30',
+      danger: 'bg-danger-500/20 text-danger-400 border-danger-500/30',
     }
 
     return (
       <span
         ref={ref}
         className={clsx(
-          'inline-flex items-center px-3 py-1 rounded-full text-sm font-medium',
+          'inline-flex items-center px-3 py-1 rounded-full text-sm font-medium border transition-all duration-300',
           variants[variant],
+          glow && variant === 'primary' && 'shadow-glow-sm',
           className
         )}
         {...props}
