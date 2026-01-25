@@ -313,61 +313,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="py-24 px-4">
-        <div className="max-w-4xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-          >
-            <div className="relative overflow-hidden rounded-3xl">
-              {/* Gradient background */}
-              <div className="absolute inset-0 bg-gradient-to-br from-accent-500 via-accent-600 to-amber-600" />
-
-              {/* Pattern overlay */}
-              <div className="absolute inset-0 opacity-10">
-                <div className="absolute inset-0" style={{
-                  backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.4'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
-                }} />
-              </div>
-
-              {/* Glow effects */}
-              <div className="absolute top-0 left-1/2 -translate-x-1/2 w-96 h-32 bg-white/20 blur-3xl" />
-
-              <div className="relative z-10 text-center p-12 md:p-16">
-                <motion.div
-                  initial={{ scale: 0 }}
-                  whileInView={{ scale: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: 0.2, type: 'spring' }}
-                  className="w-20 h-20 bg-white/20 backdrop-blur-xl rounded-2xl flex items-center justify-center mx-auto mb-8"
-                >
-                  <Flame className="text-white" size={40} />
-                </motion.div>
-
-                <h2 className="text-4xl md:text-5xl font-bold text-white mb-4">
-                  Готовы начать?
-                </h2>
-                <p className="text-white/80 text-lg mb-8 max-w-xl mx-auto">
-                  Присоединяйтесь к тысячам пользователей, которые уже нашли идеальную работу или сотрудника
-                </p>
-                <Link to="/register">
-                  <Button
-                    variant="secondary"
-                    size="lg"
-                    className="bg-white text-accent-600 hover:bg-white/90 shadow-xl hover:shadow-2xl"
-                  >
-                    Создать аккаунт бесплатно
-                    <ArrowRight className="ml-2" size={20} />
-                  </Button>
-                </Link>
-              </div>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
       {/* Footer */}
       <footer className="py-12 px-4 border-t border-dark-700">
         <div className="max-w-7xl mx-auto">

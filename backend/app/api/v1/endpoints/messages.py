@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status, WebSocket, WebSocketDisconnect
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, and_, or_
+from sqlalchemy import select, and_, or_, func
 from sqlalchemy.orm import selectinload
 from typing import List, Dict
 import json
@@ -9,7 +9,10 @@ from ....core.security import decode_token
 from ....models.user import User
 from ....models.match import Match, MatchStatus
 from ....models.message import Message, Conversation
-from ....schemas.message import MessageCreate, MessageResponse, ConversationResponse
+from ....schemas.message import (
+    MessageCreate, MessageResponse, ConversationResponse,
+    ConversationListResponse, ConversationDetailResponse, ParticipantInfo
+)
 from ...deps import get_current_user
 
 router = APIRouter(prefix="/messages", tags=["Messages"])
@@ -100,33 +103,87 @@ async def websocket_endpoint(websocket: WebSocket, token: str):
         manager.disconnect(user_id)
 
 
-@router.get("/conversations", response_model=List[ConversationResponse])
+@router.get("/conversations", response_model=List[ConversationListResponse])
 async def get_my_conversations(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
+    """Получить список диалогов текущего пользователя"""
     result = await db.execute(
         select(Conversation)
         .join(Match)
-        .options(selectinload(Conversation.messages))
+        .options(
+            selectinload(Conversation.messages),
+            selectinload(Conversation.match).selectinload(Match.sender),
+            selectinload(Conversation.match).selectinload(Match.receiver)
+        )
         .where(
             or_(Match.sender_id == current_user.id, Match.receiver_id == current_user.id),
             Match.status == MatchStatus.ACCEPTED
         )
+        .order_by(Conversation.updated_at.desc())
     )
-    return result.scalars().all()
+    conversations = result.scalars().all()
+
+    response = []
+    for conv in conversations:
+        match = conv.match
+        # Определяем собеседника
+        if match.sender_id == current_user.id:
+            participant = match.receiver
+        else:
+            participant = match.sender
+
+        # Последнее сообщение
+        last_message = None
+        if conv.messages:
+            sorted_messages = sorted(conv.messages, key=lambda m: m.created_at, reverse=True)
+            last_msg = sorted_messages[0]
+            last_message = MessageResponse(
+                id=last_msg.id,
+                conversation_id=last_msg.conversation_id,
+                sender_id=last_msg.sender_id,
+                content=last_msg.content,
+                is_read=last_msg.is_read,
+                created_at=last_msg.created_at
+            )
+
+        # Количество непрочитанных
+        unread_count = sum(1 for m in conv.messages if not m.is_read and m.sender_id != current_user.id)
+
+        response.append(ConversationListResponse(
+            id=conv.id,
+            match_id=conv.match_id,
+            participant=ParticipantInfo(
+                id=participant.id,
+                first_name=participant.first_name,
+                last_name=participant.last_name,
+                avatar_url=participant.avatar_url,
+                company_name=participant.company_name
+            ),
+            last_message=last_message,
+            unread_count=unread_count,
+            updated_at=conv.updated_at
+        ))
+
+    return response
 
 
-@router.get("/conversations/{conversation_id}", response_model=ConversationResponse)
+@router.get("/conversations/{conversation_id}", response_model=ConversationDetailResponse)
 async def get_conversation(
     conversation_id: int,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
+    """Получить диалог с сообщениями"""
     result = await db.execute(
         select(Conversation)
         .join(Match)
-        .options(selectinload(Conversation.messages))
+        .options(
+            selectinload(Conversation.messages),
+            selectinload(Conversation.match).selectinload(Match.sender),
+            selectinload(Conversation.match).selectinload(Match.receiver)
+        )
         .where(
             Conversation.id == conversation_id,
             or_(Match.sender_id == current_user.id, Match.receiver_id == current_user.id)
@@ -137,10 +194,42 @@ async def get_conversation(
     if not conversation:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Conversation not found"
+            detail="Диалог не найден"
         )
 
-    return conversation
+    match = conversation.match
+    # Определяем собеседника
+    if match.sender_id == current_user.id:
+        participant = match.receiver
+    else:
+        participant = match.sender
+
+    # Сортируем сообщения по времени
+    sorted_messages = sorted(conversation.messages, key=lambda m: m.created_at)
+
+    return ConversationDetailResponse(
+        id=conversation.id,
+        match_id=conversation.match_id,
+        participant=ParticipantInfo(
+            id=participant.id,
+            first_name=participant.first_name,
+            last_name=participant.last_name,
+            avatar_url=participant.avatar_url,
+            company_name=participant.company_name
+        ),
+        messages=[
+            MessageResponse(
+                id=m.id,
+                conversation_id=m.conversation_id,
+                sender_id=m.sender_id,
+                content=m.content,
+                is_read=m.is_read,
+                created_at=m.created_at
+            ) for m in sorted_messages
+        ],
+        created_at=conversation.created_at,
+        updated_at=conversation.updated_at
+    )
 
 
 @router.post("/conversations/{conversation_id}", response_model=MessageResponse, status_code=status.HTTP_201_CREATED)
