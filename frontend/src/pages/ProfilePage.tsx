@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import {
-  Mail, Phone, MapPin, Briefcase, GraduationCap, Plus, Edit2, Save,
-  FileText, Upload, X, Send, MessageCircle, Globe, User, Calendar,
+  Mail, Phone, MapPin, Briefcase, Plus, Edit2, Save,
+  FileText, X, Globe, User,
   Car, Plane, Clock, AlertCircle, Trash2, FileStack, CheckCircle
 } from 'lucide-react'
 import Card from '../components/ui/Card'
@@ -10,8 +10,8 @@ import Button from '../components/ui/Button'
 import Input from '../components/ui/Input'
 import Badge from '../components/ui/Badge'
 import { useAuthStore } from '../store/authStore'
-import { resumesApi, usersApi, SCHEDULE_LABELS, RELOCATION_LABELS, BUSINESS_TRIP_LABELS, EMPLOYMENT_TYPE_LABELS, LANGUAGE_LEVEL_LABELS, GENDER_LABELS } from '../services/api'
-import type { Resume, Skill, Language, Experience, Education, Schedule, RelocationReadiness, BusinessTripReadiness, LanguageLevel, Gender } from '../types'
+import { resumesApi, usersApi, SCHEDULE_LABELS, RELOCATION_LABELS, BUSINESS_TRIP_LABELS, EMPLOYMENT_TYPE_LABELS, LANGUAGE_LEVEL_LABELS } from '../services/api'
+import type { Resume, Skill, Language, Schedule, RelocationReadiness, BusinessTripReadiness, EmploymentType, LanguageLevel, Gender } from '../types'
 
 export default function ProfilePage() {
   const { user, setUser } = useAuthStore()
@@ -48,7 +48,7 @@ export default function ProfilePage() {
     desired_salary_min: '',
     desired_salary_max: '',
     experience_years: '0',
-    employment_type: 'full_time',
+    employment_type: 'full_time' as EmploymentType,
     schedule: '' as Schedule | '',
     relocation: 'not_ready' as RelocationReadiness,
     business_trips: 'never' as BusinessTripReadiness,
@@ -105,7 +105,7 @@ export default function ProfilePage() {
             desired_salary_min: resumeData.desired_salary_min?.toString() || '',
             desired_salary_max: resumeData.desired_salary_max?.toString() || '',
             experience_years: resumeData.experience_years?.toString() || '0',
-            employment_type: resumeData.employment_type || 'full_time',
+            employment_type: resumeData.employment_type || 'full_time' as EmploymentType,
             schedule: resumeData.schedule || '',
             relocation: resumeData.relocation || 'not_ready',
             business_trips: resumeData.business_trips || 'never',
@@ -133,7 +133,7 @@ export default function ProfilePage() {
 
   const handleAddSkill = () => {
     if (newSkill.trim() && !skills.find(s => s.name.toLowerCase() === newSkill.trim().toLowerCase())) {
-      setSkills([...skills, { name: newSkill.trim(), level: null }])
+      setSkills([...skills, { name: newSkill.trim(), level: undefined }])
       setNewSkill('')
     }
   }
@@ -225,7 +225,7 @@ export default function ProfilePage() {
         desired_salary_min: '',
         desired_salary_max: '',
         experience_years: '0',
-        employment_type: 'full_time',
+        employment_type: 'full_time' as EmploymentType,
         schedule: '' as Schedule | '',
         relocation: 'not_ready' as RelocationReadiness,
         business_trips: 'never' as BusinessTripReadiness,

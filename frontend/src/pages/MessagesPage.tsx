@@ -5,7 +5,7 @@ import Input from '../components/ui/Input'
 import Button from '../components/ui/Button'
 import { messagesApi } from '../services/api'
 import { useAuthStore } from '../store/authStore'
-import type { ConversationListItem, ConversationDetail, Message, WebSocketMessage } from '../types'
+import type { ConversationListItem, ConversationDetail, WebSocketMessage } from '../types'
 
 export default function MessagesPage() {
   const { tokens, user } = useAuthStore()

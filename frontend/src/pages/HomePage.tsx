@@ -1,7 +1,6 @@
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Users, Briefcase, MessageCircle, Sparkles, CheckCircle, Zap, Target, Star } from 'lucide-react'
-import Button from '../components/ui/Button'
 import Card from '../components/ui/Card'
 
 export default function HomePage() {
