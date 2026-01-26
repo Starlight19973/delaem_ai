@@ -11,9 +11,9 @@ interface Resume {
   id: number
   title: string
   desired_position?: string
-  skills: Array<{ id: number; name: string; level?: string }>
-  experiences: Array<{ id: number; company_name: string; position: string }>
-  education: Array<{ id: number; institution: string; degree?: string }>
+  skills: Array<{ id?: number; name: string; level?: string }>
+  experiences: Array<{ id?: number; company_name: string; position: string }>
+  education: Array<{ id?: number; institution: string; degree?: string }>
 }
 
 export default function DashboardPage() {
