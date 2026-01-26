@@ -1,0 +1,86 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: delaem-db
+    restart: unless-stopped
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-delaem}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-delaem-secret-password}
+      POSTGRES_DB: ${POSTGRES_DB:-delaem}
+    volumes:
+      - delaem-postgres-data:/var/lib/postgresql/data
+    networks:
+      - delaem-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-delaem} -d ${POSTGRES_DB:-delaem}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: delaem-redis
+    restart: unless-stopped
+    ports:
+      - "6380:6379"
+    volumes:
+      - delaem-redis-data:/data
+    networks:
+      - delaem-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: delaem-backend
+    restart: unless-stopped
+    ports:
+      - "8001:8000"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-delaem}:${POSTGRES_PASSWORD:-delaem-secret-password}@db:5432/${POSTGRES_DB:-delaem}
+      REDIS_URL: redis://redis:6379
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+      DEBUG: ${DEBUG:-false}
+      CORS_ORIGINS: '["http://localhost:3000","http://138.124.15.60:3000","http://138.124.15.60"]'
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - delaem-network
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/docs').read()"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  nginx:
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
+    container_name: delaem-nginx
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - delaem-network
+
+networks:
+  delaem-network:
+    driver: bridge
+
+volumes:
+  delaem-postgres-data:
+  delaem-redis-data:
