@@ -301,13 +301,7 @@ export default function HomePage() {
               <span className="text-xl font-bold gradient-text">Delaem</span>
             </div>
 
-            <p className="text-surface-500">&copy; 2024 Delaem. Все права защищены.</p>
-
-            <div className="flex gap-6">
-              <a href="#" className="text-surface-500 hover:text-accent-600 transition-colors font-medium">О нас</a>
-              <a href="#" className="text-surface-500 hover:text-accent-600 transition-colors font-medium">Контакты</a>
-              <a href="#" className="text-surface-500 hover:text-accent-600 transition-colors font-medium">Политика</a>
-            </div>
+            <p className="text-surface-500">&copy; 2025 Delaem. Все права защищены.</p>
           </div>
         </div>
       </footer>

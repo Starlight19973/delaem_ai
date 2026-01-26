@@ -97,7 +97,7 @@ async def get_vacancy(
     if not vacancy:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Vacancy not found"
+            detail="Вакансия не найдена"
         )
 
     return vacancy
@@ -120,7 +120,7 @@ async def update_vacancy(
     if not vacancy:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Vacancy not found"
+            detail="Вакансия не найдена"
         )
 
     update_data = vacancy_data.model_dump(exclude_unset=True, exclude={"requirements"})
@@ -158,7 +158,7 @@ async def delete_vacancy(
     if not vacancy:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Vacancy not found"
+            detail="Вакансия не найдена"
         )
 
     await db.delete(vacancy)

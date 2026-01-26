@@ -3,7 +3,9 @@ import { useAuthStore } from '../store/authStore'
 import type {
   User, Resume, ResumeCreate, ApiError,
   Gender, Schedule, RelocationReadiness, BusinessTripReadiness,
-  ConversationListItem, ConversationDetail, Message
+  ConversationListItem, ConversationDetail, Message,
+  SwipeFeedItem, SwipeLikeResponse,
+  Vacancy, VacancyCreate, VacancyUpdate,
 } from '../types'
 
 const api = axios.create({
@@ -110,11 +112,11 @@ export const resumesApi = {
 
 // Vacancies API
 export const vacanciesApi = {
-  getMyVacancies: () => api.get('/vacancies/my'),
+  getMyVacancies: () => api.get<Vacancy[]>('/vacancies/my'),
 
-  createVacancy: (data: object) => api.post('/vacancies/', data),
+  createVacancy: (data: VacancyCreate) => api.post<Vacancy>('/vacancies/', data),
 
-  updateVacancy: (id: number, data: object) => api.put(`/vacancies/${id}`, data),
+  updateVacancy: (id: number, data: VacancyUpdate) => api.put<Vacancy>(`/vacancies/${id}`, data),
 
   deleteVacancy: (id: number) => api.delete(`/vacancies/${id}`),
 
@@ -123,9 +125,9 @@ export const vacanciesApi = {
     limit?: number
     city?: string
     employment_type?: string
-  }) => api.get('/vacancies/', { params }),
+  }) => api.get<Vacancy[]>('/vacancies/', { params }),
 
-  getVacancy: (id: number) => api.get(`/vacancies/${id}`),
+  getVacancy: (id: number) => api.get<Vacancy>(`/vacancies/${id}`),
 }
 
 // Matches API
@@ -140,6 +142,18 @@ export const matchesApi = {
 
   respondToMatch: (id: number, action: 'accepted' | 'rejected') =>
     api.put(`/matches/${id}`, { action }),
+}
+
+// Swipe API
+export const swipeApi = {
+  getFeed: (params?: { skip?: number; limit?: number }) =>
+    api.get<SwipeFeedItem[]>('/swipe/feed', { params }),
+
+  like: (itemId: number) =>
+    api.post<SwipeLikeResponse>('/swipe/like', { item_id: itemId }),
+
+  skip: (itemId: number) =>
+    api.post('/swipe/skip', { item_id: itemId }),
 }
 
 // Messages API

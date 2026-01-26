@@ -7,6 +7,10 @@ import DashboardPage from './pages/DashboardPage'
 import SwipePage from './pages/SwipePage'
 import MessagesPage from './pages/MessagesPage'
 import ProfilePage from './pages/ProfilePage'
+import AboutPage from './pages/AboutPage'
+import ContactsPage from './pages/ContactsPage'
+import PrivacyPage from './pages/PrivacyPage'
+import TermsPage from './pages/TermsPage'
 
 function App() {
   return (
@@ -19,6 +23,10 @@ function App() {
         <Route path="swipe" element={<SwipePage />} />
         <Route path="messages" element={<MessagesPage />} />
         <Route path="profile" element={<ProfilePage />} />
+        <Route path="about" element={<AboutPage />} />
+        <Route path="contacts" element={<ContactsPage />} />
+        <Route path="privacy" element={<PrivacyPage />} />
+        <Route path="terms" element={<TermsPage />} />
       </Route>
     </Routes>
   )

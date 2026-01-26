@@ -3,32 +3,45 @@ import { motion } from 'framer-motion'
 import {
   Mail, Phone, MapPin, Briefcase, Plus, Edit2, Save,
   FileText, X, Globe, User,
-  Car, Plane, Clock, AlertCircle, Trash2, FileStack, CheckCircle
+  Car, Plane, Clock, AlertCircle, Trash2, FileStack, CheckCircle,
+  Building2, Link, Eye, EyeOff
 } from 'lucide-react'
 import Card from '../components/ui/Card'
 import Button from '../components/ui/Button'
 import Input from '../components/ui/Input'
 import Badge from '../components/ui/Badge'
+import VacancyForm from '../components/VacancyForm'
 import { useAuthStore } from '../store/authStore'
-import { resumesApi, usersApi, SCHEDULE_LABELS, RELOCATION_LABELS, BUSINESS_TRIP_LABELS, EMPLOYMENT_TYPE_LABELS, LANGUAGE_LEVEL_LABELS } from '../services/api'
-import type { Resume, Skill, Language, Schedule, RelocationReadiness, BusinessTripReadiness, EmploymentType, LanguageLevel, Gender } from '../types'
+import {
+  resumesApi, usersApi, vacanciesApi,
+  SCHEDULE_LABELS, RELOCATION_LABELS, BUSINESS_TRIP_LABELS,
+  EMPLOYMENT_TYPE_LABELS, LANGUAGE_LEVEL_LABELS
+} from '../services/api'
+import type {
+  Resume, Vacancy, VacancyCreate,
+  Skill, Language, Schedule, RelocationReadiness, BusinessTripReadiness,
+  EmploymentType, LanguageLevel, Gender
+} from '../types'
 
 export default function ProfilePage() {
   const { user, setUser } = useAuthStore()
   const isWorker = user?.role === 'worker'
+  const isEmployer = user?.role === 'employer'
 
-  const [resume, setResume] = useState<Resume | null>(null)
+  // Общие состояния
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
+
+  // ============ WORKER STATE ============
+  const [resume, setResume] = useState<Resume | null>(null)
   const [hasResume, setHasResume] = useState(false)
   const [isCreating, setIsCreating] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
-  // Form data - личные данные из User
   const [userForm, setUserForm] = useState({
     first_name: '',
     last_name: '',
@@ -41,7 +54,6 @@ export default function ProfilePage() {
     gender: '' as Gender | '',
   })
 
-  // Form data - резюме
   const [resumeForm, setResumeForm] = useState({
     title: '',
     desired_position: '',
@@ -61,6 +73,24 @@ export default function ProfilePage() {
   const [languages, setLanguages] = useState<Language[]>([])
   const [newLanguage, setNewLanguage] = useState({ name: '', level: 'b1' as LanguageLevel })
 
+  // ============ EMPLOYER STATE ============
+  const [vacancies, setVacancies] = useState<Vacancy[]>([])
+  const [vacanciesLoading, setVacanciesLoading] = useState(false)
+  const [showVacancyForm, setShowVacancyForm] = useState(false)
+  const [editingVacancy, setEditingVacancy] = useState<Vacancy | undefined>(undefined)
+  const [showDeleteVacancy, setShowDeleteVacancy] = useState<Vacancy | null>(null)
+  const [deletingVacancy, setDeletingVacancy] = useState(false)
+  const [isEditingCompany, setIsEditingCompany] = useState(false)
+
+  const [companyForm, setCompanyForm] = useState({
+    company_name: '',
+    company_description: '',
+    company_website: '',
+    city: '',
+    phone: '',
+    telegram: '',
+  })
+
   // Загрузка данных
   useEffect(() => {
     loadData()
@@ -70,12 +100,11 @@ export default function ProfilePage() {
     setLoading(true)
     setError(null)
     try {
-      // Загружаем данные пользователя
       const userResponse = await usersApi.getMe()
       const userData = userResponse.data
       setUser(userData)
 
-      // Заполняем форму пользователя
+      // Заполняем форму пользователя (worker)
       setUserForm({
         first_name: userData.first_name || '',
         last_name: userData.last_name || '',
@@ -88,6 +117,19 @@ export default function ProfilePage() {
         gender: userData.gender || '',
       })
 
+      // Заполняем форму компании (employer)
+      if (userData.role === 'employer') {
+        setCompanyForm({
+          company_name: userData.company_name || '',
+          company_description: userData.company_description || '',
+          company_website: userData.company_website || '',
+          city: userData.city || '',
+          phone: userData.phone || '',
+          telegram: userData.telegram || '',
+        })
+        await loadVacancies()
+      }
+
       // Загружаем резюме для worker
       if (userData.role === 'worker') {
         try {
@@ -98,7 +140,6 @@ export default function ProfilePage() {
           setSkills(resumeData.skills || [])
           setLanguages(resumeData.languages || [])
 
-          // Заполняем форму резюме
           setResumeForm({
             title: resumeData.title || '',
             desired_position: resumeData.desired_position || '',
@@ -123,6 +164,19 @@ export default function ProfilePage() {
     }
   }
 
+  const loadVacancies = async () => {
+    setVacanciesLoading(true)
+    try {
+      const response = await vacanciesApi.getMyVacancies()
+      setVacancies(response.data)
+    } catch (err: any) {
+      setError(err.message || 'Ошибка загрузки вакансий')
+    } finally {
+      setVacanciesLoading(false)
+    }
+  }
+
+  // ============ WORKER HANDLERS ============
   const handleUserChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setUserForm({ ...userForm, [e.target.name]: e.target.value })
   }
@@ -159,7 +213,6 @@ export default function ProfilePage() {
     setSuccess(null)
 
     try {
-      // Обновляем данные пользователя
       await usersApi.updateMe({
         first_name: userForm.first_name || undefined,
         last_name: userForm.last_name || undefined,
@@ -172,7 +225,6 @@ export default function ProfilePage() {
         gender: userForm.gender || undefined,
       })
 
-      // Формируем payload для резюме
       const resumePayload = {
         title: resumeForm.title || `Резюме ${userForm.first_name}`,
         summary: resumeForm.summary || undefined,
@@ -218,7 +270,6 @@ export default function ProfilePage() {
       setResume(null)
       setHasResume(false)
       setShowDeleteConfirm(false)
-      // Сбрасываем форму резюме
       setResumeForm({
         title: '',
         desired_position: '',
@@ -241,7 +292,78 @@ export default function ProfilePage() {
     }
   }
 
-  // Уведомление (позиция ниже шапки - top-20 = 80px)
+  // ============ EMPLOYER HANDLERS ============
+  const handleCompanyChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    setCompanyForm({ ...companyForm, [e.target.name]: e.target.value })
+  }
+
+  const handleSaveCompany = async () => {
+    setSaving(true)
+    setError(null)
+    setSuccess(null)
+    try {
+      await usersApi.updateMe({
+        company_name: companyForm.company_name || undefined,
+        company_description: companyForm.company_description || undefined,
+        company_website: companyForm.company_website || undefined,
+        city: companyForm.city || undefined,
+        phone: companyForm.phone || undefined,
+        telegram: companyForm.telegram || undefined,
+      })
+      setSuccess('Профиль компании сохранён!')
+      setIsEditingCompany(false)
+      await loadData()
+    } catch (err: any) {
+      setError(err.message || 'Ошибка сохранения профиля')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleCreateVacancy = async (data: VacancyCreate) => {
+    await vacanciesApi.createVacancy(data)
+    setSuccess('Вакансия создана!')
+    setShowVacancyForm(false)
+    await loadVacancies()
+  }
+
+  const handleUpdateVacancy = async (data: VacancyCreate) => {
+    if (!editingVacancy) return
+    await vacanciesApi.updateVacancy(editingVacancy.id, data)
+    setSuccess('Вакансия обновлена!')
+    setEditingVacancy(undefined)
+    setShowVacancyForm(false)
+    await loadVacancies()
+  }
+
+  const handleToggleVacancy = async (vacancy: Vacancy) => {
+    setError(null)
+    try {
+      await vacanciesApi.updateVacancy(vacancy.id, { is_active: !vacancy.is_active })
+      setSuccess(vacancy.is_active ? 'Вакансия деактивирована' : 'Вакансия активирована')
+      await loadVacancies()
+    } catch (err: any) {
+      setError(err.message || 'Ошибка обновления вакансии')
+    }
+  }
+
+  const handleDeleteVacancy = async () => {
+    if (!showDeleteVacancy) return
+    setDeletingVacancy(true)
+    setError(null)
+    try {
+      await vacanciesApi.deleteVacancy(showDeleteVacancy.id)
+      setSuccess('Вакансия удалена')
+      setShowDeleteVacancy(null)
+      await loadVacancies()
+    } catch (err: any) {
+      setError(err.message || 'Ошибка удаления вакансии')
+    } finally {
+      setDeletingVacancy(false)
+    }
+  }
+
+  // ============ SHARED UI ============
   const Notification = () => {
     if (!error && !success) return null
     return (
@@ -262,51 +384,47 @@ export default function ProfilePage() {
     )
   }
 
-  // Модальное окно подтверждения удаления
-  const DeleteConfirmModal = () => {
-    if (!showDeleteConfirm) return null
-    return (
+  const DeleteConfirmModal = ({ title, text, onConfirm, onCancel: onCancelDelete, isLoading }: {
+    title: string
+    text: string
+    onConfirm: () => void
+    onCancel: () => void
+    isLoading: boolean
+  }) => (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+      onClick={onCancelDelete}
+    >
       <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
-        onClick={() => setShowDeleteConfirm(false)}
+        initial={{ scale: 0.9, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        className="bg-white border border-surface-300 rounded-2xl p-6 max-w-md mx-4 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
       >
-        <motion.div
-          initial={{ scale: 0.9, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          className="bg-white border border-surface-300 rounded-2xl p-6 max-w-md mx-4 shadow-2xl"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="flex items-center gap-4 mb-4">
-            <div className="w-12 h-12 bg-danger-50 rounded-xl flex items-center justify-center">
-              <Trash2 className="text-danger-500" size={24} />
-            </div>
-            <div>
-              <h3 className="text-xl font-bold text-surface-900">Удалить резюме?</h3>
-              <p className="text-surface-600 text-sm">Это действие нельзя отменить</p>
-            </div>
+        <div className="flex items-center gap-4 mb-4">
+          <div className="w-12 h-12 bg-danger-50 rounded-xl flex items-center justify-center">
+            <Trash2 className="text-danger-500" size={24} />
           </div>
-          <p className="text-surface-700 mb-6">
-            Вы уверены, что хотите удалить своё резюме? Все данные будут потеряны.
-          </p>
-          <div className="flex gap-3 justify-end">
-            <Button variant="ghost" onClick={() => setShowDeleteConfirm(false)}>
-              Отмена
-            </Button>
-            <Button
-              variant="danger"
-              onClick={handleDeleteResume}
-              isLoading={deleting}
-            >
-              <Trash2 size={18} className="mr-2" />
-              Удалить
-            </Button>
+          <div>
+            <h3 className="text-xl font-bold text-surface-900">{title}</h3>
+            <p className="text-surface-600 text-sm">Это действие нельзя отменить</p>
           </div>
-        </motion.div>
+        </div>
+        <p className="text-surface-700 mb-6">{text}</p>
+        <div className="flex gap-3 justify-end">
+          <Button variant="ghost" onClick={onCancelDelete}>
+            Отмена
+          </Button>
+          <Button variant="danger" onClick={onConfirm} isLoading={isLoading}>
+            <Trash2 size={18} className="mr-2" />
+            Удалить
+          </Button>
+        </div>
       </motion.div>
-    )
-  }
+    </motion.div>
+  )
 
   if (loading) {
     return (
@@ -317,6 +435,337 @@ export default function ProfilePage() {
       </div>
     )
   }
+
+  // ========================
+  // EMPLOYER VIEW
+  // ========================
+  if (isEmployer) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-8">
+        <Notification />
+
+        {/* Delete vacancy confirm */}
+        {showDeleteVacancy && (
+          <DeleteConfirmModal
+            title="Удалить вакансию?"
+            text={`Вы уверены, что хотите удалить вакансию «${showDeleteVacancy.title}»? Все отклики на неё будут потеряны.`}
+            onConfirm={handleDeleteVacancy}
+            onCancel={() => setShowDeleteVacancy(null)}
+            isLoading={deletingVacancy}
+          />
+        )}
+
+        {/* Vacancy form modal */}
+        {showVacancyForm && (
+          <VacancyForm
+            vacancy={editingVacancy}
+            onSave={editingVacancy ? handleUpdateVacancy : handleCreateVacancy}
+            onCancel={() => { setShowVacancyForm(false); setEditingVacancy(undefined) }}
+          />
+        )}
+
+        {/* Header */}
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 className="text-3xl font-bold text-surface-900">Кабинет работодателя</h1>
+              <p className="text-surface-600 mt-2">Управляйте профилем компании и вакансиями</p>
+            </div>
+            {!isEditingCompany && (
+              <Button onClick={() => setIsEditingCompany(true)}>
+                <Edit2 size={18} className="mr-2" />
+                Редактировать профиль
+              </Button>
+            )}
+          </div>
+        </motion.div>
+
+        <div className="space-y-6">
+          {/* Company Profile Card — view mode */}
+          {!isEditingCompany && (
+            <Card hover={false} variant="glass">
+              <div className="flex flex-col md:flex-row gap-6">
+                <div className="flex-shrink-0">
+                  <div className="w-28 h-28 bg-accent-500 rounded-2xl flex items-center justify-center text-white text-3xl font-bold shadow-button">
+                    <Building2 size={48} />
+                  </div>
+                </div>
+                <div className="flex-1">
+                  <h2 className="text-2xl font-bold text-surface-900 mb-1">
+                    {user?.company_name || 'Название компании не указано'}
+                  </h2>
+                  {user?.company_description && (
+                    <p className="text-surface-700 mb-4">{user.company_description}</p>
+                  )}
+                  <div className="flex flex-wrap gap-4 text-sm">
+                    {user?.city && (
+                      <span className="flex items-center gap-1 text-surface-700">
+                        <MapPin size={14} className="text-accent-500" />
+                        {user.city}
+                      </span>
+                    )}
+                    {user?.company_website && (
+                      <a
+                        href={user.company_website.startsWith('http') ? user.company_website : `https://${user.company_website}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-1 text-accent-500 hover:text-accent-600"
+                      >
+                        <Link size={14} />
+                        {user.company_website}
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Contacts */}
+              <div className="mt-6 pt-6 border-t border-surface-300">
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                  <div className="flex items-center gap-3 p-3 bg-surface-50 rounded-xl">
+                    <Mail size={18} className="text-accent-500 flex-shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-surface-500 text-xs">Email</p>
+                      <p className="text-surface-800 text-sm truncate">{user?.email}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 p-3 bg-surface-50 rounded-xl">
+                    <Phone size={18} className="text-accent-500 flex-shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-surface-500 text-xs">Телефон</p>
+                      <p className="text-surface-800 text-sm">{user?.phone || 'Не указан'}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 p-3 bg-surface-50 rounded-xl">
+                    <Globe size={18} className="text-accent-500 flex-shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-surface-500 text-xs">Telegram</p>
+                      <p className="text-surface-800 text-sm">{user?.telegram || 'Не указан'}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </Card>
+          )}
+
+          {/* Company Profile — edit mode */}
+          {isEditingCompany && (
+            <Card hover={false} variant="glass">
+              <h3 className="text-xl font-semibold text-surface-900 mb-6 flex items-center gap-2">
+                <Building2 size={20} className="text-accent-500" />
+                Профиль компании
+              </h3>
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Input
+                    label="Название компании *"
+                    name="company_name"
+                    placeholder="ООО «Компания»"
+                    value={companyForm.company_name}
+                    onChange={handleCompanyChange}
+                  />
+                  <Input
+                    label="Сайт компании"
+                    name="company_website"
+                    placeholder="https://company.ru"
+                    value={companyForm.company_website}
+                    onChange={handleCompanyChange}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-surface-700 mb-2">Описание компании</label>
+                  <textarea
+                    name="company_description"
+                    value={companyForm.company_description}
+                    onChange={handleCompanyChange}
+                    placeholder="Расскажите о компании, чем занимается, сколько сотрудников..."
+                    rows={4}
+                    className="w-full px-4 py-3 bg-surface-50 border border-surface-300 rounded-xl text-surface-900 placeholder:text-surface-400 focus:border-accent-500 focus:outline-none resize-none"
+                  />
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <Input
+                    label="Город"
+                    name="city"
+                    placeholder="Москва"
+                    value={companyForm.city}
+                    onChange={handleCompanyChange}
+                  />
+                  <Input
+                    label="Телефон"
+                    name="phone"
+                    placeholder="+7 (999) 123-45-67"
+                    value={companyForm.phone}
+                    onChange={handleCompanyChange}
+                  />
+                  <Input
+                    label="Telegram"
+                    name="telegram"
+                    placeholder="@company"
+                    value={companyForm.telegram}
+                    onChange={handleCompanyChange}
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3 mt-6 pt-6 border-t border-surface-200">
+                <Button variant="secondary" onClick={() => { setIsEditingCompany(false); loadData() }}>
+                  Отмена
+                </Button>
+                <Button onClick={handleSaveCompany} isLoading={saving} glow>
+                  <Save size={18} className="mr-2" />
+                  Сохранить
+                </Button>
+              </div>
+            </Card>
+          )}
+
+          {/* Vacancies section */}
+          <Card hover={false} variant="glass">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-xl font-semibold text-surface-900 flex items-center gap-2">
+                <Briefcase size={20} className="text-accent-500" />
+                Мои вакансии
+              </h3>
+              <Button onClick={() => { setEditingVacancy(undefined); setShowVacancyForm(true) }}>
+                <Plus size={18} className="mr-2" />
+                Создать вакансию
+              </Button>
+            </div>
+
+            {vacanciesLoading ? (
+              <div className="flex items-center justify-center py-12">
+                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-accent-500"></div>
+              </div>
+            ) : vacancies.length === 0 ? (
+              <div className="text-center py-12">
+                <div className="w-20 h-20 bg-surface-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                  <FileText className="text-surface-400" size={40} />
+                </div>
+                <h4 className="text-lg font-semibold text-surface-700 mb-2">Вы ещё не создали ни одной вакансии</h4>
+                <p className="text-surface-500 mb-6 max-w-sm mx-auto">
+                  Создайте первую вакансию, чтобы соискатели могли увидеть ваше предложение
+                </p>
+                <Button onClick={() => { setEditingVacancy(undefined); setShowVacancyForm(true) }} glow>
+                  <Plus size={18} className="mr-2" />
+                  Создать вакансию
+                </Button>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {vacancies.map((vacancy) => (
+                  <motion.div
+                    key={vacancy.id}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className={`p-4 rounded-xl border transition-colors ${
+                      vacancy.is_active
+                        ? 'bg-white border-surface-200'
+                        : 'bg-surface-50 border-surface-200 opacity-75'
+                    }`}
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-1">
+                          <h4 className="text-lg font-semibold text-surface-900 truncate">{vacancy.title}</h4>
+                          {vacancy.is_active ? (
+                            <Badge variant="primary" className="flex-shrink-0">
+                              <Eye size={12} className="mr-1" />
+                              Активна
+                            </Badge>
+                          ) : (
+                            <Badge variant="secondary" className="flex-shrink-0">
+                              <EyeOff size={12} className="mr-1" />
+                              Неактивна
+                            </Badge>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap gap-3 text-sm text-surface-600 mb-2">
+                          {vacancy.city && (
+                            <span className="flex items-center gap-1">
+                              <MapPin size={14} />
+                              {vacancy.city}
+                            </span>
+                          )}
+                          {vacancy.employment_type && (
+                            <span>{EMPLOYMENT_TYPE_LABELS[vacancy.employment_type] || vacancy.employment_type}</span>
+                          )}
+                          {(vacancy.salary_min || vacancy.salary_max) && (
+                            <span className="text-surface-800 font-medium">
+                              {vacancy.salary_min && vacancy.salary_max
+                                ? `${vacancy.salary_min.toLocaleString()} — ${vacancy.salary_max.toLocaleString()} ₽`
+                                : vacancy.salary_min
+                                  ? `от ${vacancy.salary_min.toLocaleString()} ₽`
+                                  : `до ${vacancy.salary_max!.toLocaleString()} ₽`
+                              }
+                            </span>
+                          )}
+                          {vacancy.experience_required > 0 && (
+                            <span>Опыт от {vacancy.experience_required} лет</span>
+                          )}
+                        </div>
+
+                        {vacancy.requirements && vacancy.requirements.length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-2">
+                            {vacancy.requirements.map((req) => (
+                              <Badge key={req.id} variant={req.is_required ? 'primary' : 'secondary'} className="text-xs">
+                                {req.skill_name}
+                              </Badge>
+                            ))}
+                          </div>
+                        )}
+
+                        <p className="text-xs text-surface-400 mt-2">
+                          Создана: {new Date(vacancy.created_at).toLocaleDateString('ru-RU')}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2 flex-shrink-0">
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => { setEditingVacancy(vacancy); setShowVacancyForm(true) }}
+                        >
+                          <Edit2 size={14} className="mr-1" />
+                          Редактировать
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant={vacancy.is_active ? 'ghost' : 'primary'}
+                          onClick={() => handleToggleVacancy(vacancy)}
+                        >
+                          {vacancy.is_active ? (
+                            <><EyeOff size={14} className="mr-1" /> Деактивировать</>
+                          ) : (
+                            <><Eye size={14} className="mr-1" /> Активировать</>
+                          )}
+                        </Button>
+                        {!vacancy.is_active && (
+                          <Button
+                            size="sm"
+                            variant="danger"
+                            onClick={() => setShowDeleteVacancy(vacancy)}
+                          >
+                            <Trash2 size={14} className="mr-1" />
+                            Удалить
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+            )}
+          </Card>
+        </div>
+      </div>
+    )
+  }
+
+  // ========================
+  // WORKER VIEW (unchanged)
+  // ========================
 
   // Worker без резюме - CTA создать
   if (isWorker && !hasResume && !isCreating) {
@@ -345,7 +794,7 @@ export default function ProfilePage() {
     )
   }
 
-  // Форма создания/редактирования
+  // Форма создания/редактирования резюме
   if (isCreating || isEditing) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-8">
@@ -554,11 +1003,19 @@ export default function ProfilePage() {
     )
   }
 
-  // Просмотр резюме
+  // Просмотр резюме (worker view mode)
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
       <Notification />
-      <DeleteConfirmModal />
+      {showDeleteConfirm && (
+        <DeleteConfirmModal
+          title="Удалить резюме?"
+          text="Вы уверены, что хотите удалить своё резюме? Все данные будут потеряны."
+          onConfirm={handleDeleteResume}
+          onCancel={() => setShowDeleteConfirm(false)}
+          isLoading={deleting}
+        />
+      )}
 
       {/* Header */}
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-8">

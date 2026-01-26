@@ -44,7 +44,7 @@ async def create_match(
         else:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Match already exists"
+                detail="Вы уже откликнулись на эту вакансию"
             )
 
     match = Match(
@@ -108,13 +108,13 @@ async def respond_to_match(
     if not match:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Match not found"
+            detail="Отклик не найден"
         )
 
     if match.status != MatchStatus.PENDING:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Match is not pending"
+            detail="Этот отклик уже обработан"
         )
 
     match.status = action.action

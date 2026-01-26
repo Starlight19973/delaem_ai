@@ -105,11 +105,32 @@ export interface ResumeCreate {
 }
 
 // Vacancy
+export interface VacancyRequirementCreate {
+  skill_name: string
+  is_required: boolean
+  min_level?: string
+}
+
 export interface VacancyRequirement {
   id: number
   skill_name: string
   is_required: boolean
   min_level?: string
+}
+
+export interface VacancyCreate {
+  title: string
+  description: string
+  salary_min?: number
+  salary_max?: number
+  employment_type?: string
+  experience_required?: number
+  city?: string
+  requirements?: VacancyRequirementCreate[]
+}
+
+export interface VacancyUpdate extends Partial<VacancyCreate> {
+  is_active?: boolean
 }
 
 export interface Vacancy {
@@ -194,6 +215,44 @@ export interface WebSocketMessage {
   message?: Message
   conversation_id?: number
   content?: string
+}
+
+// Swipe
+export interface SwipeVacancyItem {
+  id: number
+  title: string
+  description: string
+  company_name?: string
+  city?: string
+  salary_min?: number
+  salary_max?: number
+  employment_type?: string
+  experience_required: number
+  requirements: string[]
+  employer_id: number
+  type: 'vacancy'
+}
+
+export interface SwipeResumeItem {
+  id: number
+  title: string
+  summary?: string
+  user_name: string
+  city?: string
+  desired_salary_min?: number
+  desired_salary_max?: number
+  experience_years: number
+  employment_type?: string
+  skills: string[]
+  user_id: number
+  type: 'resume'
+}
+
+export type SwipeFeedItem = SwipeVacancyItem | SwipeResumeItem
+
+export interface SwipeLikeResponse {
+  match: Match
+  is_mutual: boolean
 }
 
 // Auth
