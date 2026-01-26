@@ -14,10 +14,10 @@ interface CardProps {
 const Card = forwardRef<HTMLDivElement, CardProps>(
   ({ className, variant = 'default', hover = true, padding = 'md', children, onClick }, ref) => {
     const variants = {
-      default: 'bg-dark-800/80 border border-dark-600/50',
-      glass: 'bg-dark-800/40 backdrop-blur-2xl border border-white/5 shadow-inner-glow',
-      gradient: 'bg-gradient-to-br from-dark-800 to-dark-900 border border-dark-600/50',
-      glow: 'bg-dark-800/80 border border-accent-500/30 shadow-glow-sm',
+      default: 'bg-white border border-surface-200 shadow-soft',
+      glass: 'bg-white/80 backdrop-blur-xl border border-surface-200 shadow-card',
+      gradient: 'bg-gradient-to-br from-white to-surface-50 border border-surface-200 shadow-card',
+      glow: 'bg-white border border-accent-200 shadow-card',
     }
 
     const paddings = {
@@ -31,13 +31,12 @@ const Card = forwardRef<HTMLDivElement, CardProps>(
       <motion.div
         ref={ref}
         whileHover={hover ? {
-          y: -4,
-          borderColor: 'rgba(255, 122, 15, 0.3)',
-          boxShadow: '0 0 30px rgba(255, 122, 15, 0.15)'
+          y: -2,
+          boxShadow: '0 8px 30px rgba(0,0,0,0.1)'
         } : undefined}
-        transition={{ duration: 0.3 }}
+        transition={{ duration: 0.2 }}
         className={clsx(
-          'rounded-2xl backdrop-blur-xl transition-all duration-300',
+          'rounded-2xl transition-all duration-200',
           variants[variant],
           paddings[padding],
           className

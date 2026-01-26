@@ -58,7 +58,6 @@ export default function ProfilePage() {
   const [isCreating, setIsCreating] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
 
-  // Form data
   const [formData, setFormData] = useState({
     title: '',
     desired_position: '',
@@ -75,7 +74,6 @@ export default function ProfilePage() {
   const [skills, setSkills] = useState<Skill[]>([])
   const [newSkill, setNewSkill] = useState('')
 
-  // Загрузка данных
   useEffect(() => {
     loadData()
   }, [isWorker])
@@ -83,12 +81,10 @@ export default function ProfilePage() {
   const loadData = async () => {
     setLoading(true)
     try {
-      // Загружаем актуальные данные пользователя
       const userResponse = await usersApi.getMe()
       const userData = userResponse.data
       setUser(userData)
 
-      // Заполняем контактные данные из user
       setFormData(prev => ({
         ...prev,
         city: userData.city || '',
@@ -97,7 +93,6 @@ export default function ProfilePage() {
         max_nickname: userData.max_nickname || '',
       }))
 
-      // Загружаем резюме для worker
       if (userData.role === 'worker') {
         try {
           const resumeResponse = await resumesApi.getMyResume()
@@ -106,7 +101,6 @@ export default function ProfilePage() {
           setHasResume(true)
           setSkills(resumeData.skills || [])
 
-          // Заполняем форму данными резюме
           setFormData(prev => ({
             ...prev,
             title: resumeData.title || '',
@@ -145,7 +139,6 @@ export default function ProfilePage() {
   const handleSave = async () => {
     setSaving(true)
     try {
-      // Обновляем данные пользователя (контакты и город)
       await usersApi.updateMe({
         city: formData.city || undefined,
         phone: formData.phone || undefined,
@@ -192,7 +185,7 @@ export default function ProfilePage() {
     )
   }
 
-  // Worker без резюме - CTA создать
+  // Worker без резюме
   if (isWorker && !hasResume && !isCreating) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-8">
@@ -201,8 +194,8 @@ export default function ProfilePage() {
           animate={{ opacity: 1, y: 0 }}
           className="mb-8"
         >
-          <h1 className="text-3xl font-bold text-white">Мое резюме</h1>
-          <p className="text-dark-300 mt-2">Создайте резюме, чтобы работодатели могли вас найти</p>
+          <h1 className="text-3xl font-bold text-surface-900">Мое резюме</h1>
+          <p className="text-surface-600 mt-2">Создайте резюме, чтобы работодатели могли вас найти</p>
         </motion.div>
 
         <motion.div
@@ -215,27 +208,27 @@ export default function ProfilePage() {
               initial={{ scale: 0 }}
               animate={{ scale: 1 }}
               transition={{ delay: 0.2, type: 'spring' }}
-              className="w-24 h-24 bg-gradient-to-br from-accent-500 to-amber-500 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-glow"
+              className="w-24 h-24 bg-accent-50 rounded-3xl flex items-center justify-center mx-auto mb-6 border border-accent-200"
             >
-              <FileText className="text-white" size={48} />
+              <FileText className="text-accent-600" size={48} />
             </motion.div>
 
-            <h2 className="text-2xl font-bold text-white mb-3">
+            <h2 className="text-2xl font-bold text-surface-900 mb-3">
               У вас ещё нет резюме
             </h2>
-            <p className="text-dark-200 mb-8 max-w-md mx-auto">
+            <p className="text-surface-600 mb-8 max-w-md mx-auto">
               Создайте резюме, чтобы работодатели могли найти вас
             </p>
 
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button size="lg" glow onClick={() => setIsCreating(true)}>
+              <Button size="lg" onClick={() => setIsCreating(true)}>
                 <Plus size={20} className="mr-2" />
                 Создать резюме
               </Button>
               <Button variant="secondary" size="lg" disabled>
                 <Upload size={20} className="mr-2" />
                 Загрузить PDF
-                <span className="ml-2 text-xs bg-dark-600 px-2 py-0.5 rounded-full">скоро</span>
+                <span className="ml-2 text-xs bg-surface-200 px-2 py-0.5 rounded-full">скоро</span>
               </Button>
             </div>
           </Card>
@@ -255,10 +248,10 @@ export default function ProfilePage() {
         >
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-bold text-white">
+              <h1 className="text-3xl font-bold text-surface-900">
                 {isCreating ? 'Создание резюме' : 'Редактирование резюме'}
               </h1>
-              <p className="text-dark-300 mt-2">Заполните информацию о себе</p>
+              <p className="text-surface-600 mt-2">Заполните информацию о себе</p>
             </div>
             <Button variant="ghost" onClick={() => {
               setIsCreating(false)
@@ -275,8 +268,8 @@ export default function ProfilePage() {
 
         <div className="space-y-6">
           {/* Основная информация */}
-          <Card hover={false} variant="glass">
-            <h3 className="text-xl font-semibold text-white mb-6">Основная информация</h3>
+          <Card hover={false}>
+            <h3 className="text-xl font-semibold text-surface-900 mb-6">Основная информация</h3>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Input
@@ -317,14 +310,14 @@ export default function ProfilePage() {
                 onChange={handleChange}
               />
               <div>
-                <label className="block text-sm font-medium text-dark-200 mb-2">
+                <label className="block text-sm font-medium text-surface-700 mb-2">
                   Тип занятости
                 </label>
                 <select
                   name="employment_type"
                   value={formData.employment_type}
                   onChange={handleChange}
-                  className="w-full px-4 py-3 bg-dark-700 border border-dark-600 rounded-xl text-white focus:border-accent-500 focus:outline-none"
+                  className="w-full px-4 py-3 bg-surface-50 border border-surface-300 rounded-xl text-surface-900 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30"
                 >
                   <option value="full_time">Полная занятость</option>
                   <option value="part_time">Частичная занятость</option>
@@ -335,7 +328,7 @@ export default function ProfilePage() {
             </div>
 
             <div className="mt-4">
-              <label className="block text-sm font-medium text-dark-200 mb-2">
+              <label className="block text-sm font-medium text-surface-700 mb-2">
                 О себе
               </label>
               <textarea
@@ -344,15 +337,15 @@ export default function ProfilePage() {
                 onChange={handleChange}
                 placeholder="Расскажите о себе, своих целях и достижениях..."
                 rows={4}
-                className="w-full px-4 py-3 bg-dark-700 border border-dark-600 rounded-xl text-white focus:border-accent-500 focus:outline-none resize-none"
+                className="w-full px-4 py-3 bg-surface-50 border border-surface-300 rounded-xl text-surface-900 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30 resize-none"
               />
             </div>
           </Card>
 
           {/* Контакты */}
-          <Card hover={false} variant="glass">
-            <h3 className="text-xl font-semibold text-white mb-2">Контакты</h3>
-            <p className="text-dark-400 text-sm mb-6">Эти данные помогут работодателям связаться с вами</p>
+          <Card hover={false}>
+            <h3 className="text-xl font-semibold text-surface-900 mb-2">Контакты</h3>
+            <p className="text-surface-500 text-sm mb-6">Эти данные помогут работодателям связаться с вами</p>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <Input
@@ -380,8 +373,8 @@ export default function ProfilePage() {
           </Card>
 
           {/* Навыки */}
-          <Card hover={false} variant="glass">
-            <h3 className="text-xl font-semibold text-white mb-6">Навыки</h3>
+          <Card hover={false}>
+            <h3 className="text-xl font-semibold text-surface-900 mb-6">Навыки</h3>
 
             <div className="flex gap-2 mb-4">
               <Input
@@ -402,14 +395,14 @@ export default function ProfilePage() {
                   {skill.name}
                   <button
                     onClick={() => handleRemoveSkill(index)}
-                    className="ml-2 text-accent-300 hover:text-white"
+                    className="ml-2 text-accent-500 hover:text-accent-700"
                   >
                     <X size={14} />
                   </button>
                 </Badge>
               ))}
               {skills.length === 0 && (
-                <p className="text-dark-400 text-sm">Добавьте свои навыки (например: Python, React, Docker)</p>
+                <p className="text-surface-500 text-sm">Добавьте свои навыки (например: Python, React, Docker)</p>
               )}
             </div>
           </Card>
@@ -422,7 +415,7 @@ export default function ProfilePage() {
             }}>
               Отмена
             </Button>
-            <Button onClick={handleSave} isLoading={saving} glow>
+            <Button onClick={handleSave} isLoading={saving}>
               <Save size={20} className="mr-2" />
               {isCreating ? 'Создать резюме' : 'Сохранить'}
             </Button>
@@ -443,8 +436,8 @@ export default function ProfilePage() {
       >
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-white">Мое резюме</h1>
-            <p className="text-dark-300 mt-2">Управляйте своим профилем</p>
+            <h1 className="text-3xl font-bold text-surface-900">Мое резюме</h1>
+            <p className="text-surface-600 mt-2">Управляйте своим профилем</p>
           </div>
           <Button onClick={() => setIsEditing(true)}>
             <Edit2 size={18} className="mr-2" />
@@ -460,39 +453,39 @@ export default function ProfilePage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
         >
-          <Card hover={false} variant="glass">
+          <Card hover={false}>
             <div className="flex flex-col md:flex-row gap-6">
               {/* Avatar */}
               <div className="flex-shrink-0">
-                <div className="w-28 h-28 bg-gradient-to-br from-accent-500 to-amber-500 rounded-2xl flex items-center justify-center text-white text-3xl font-bold shadow-glow">
+                <div className="w-28 h-28 bg-accent-500 rounded-2xl flex items-center justify-center text-white text-3xl font-bold shadow-button">
                   {user?.first_name?.charAt(0)}{user?.last_name?.charAt(0)}
                 </div>
               </div>
 
               {/* Main Info */}
               <div className="flex-1">
-                <h2 className="text-2xl font-bold text-white mb-1">
+                <h2 className="text-2xl font-bold text-surface-900 mb-1">
                   {user?.first_name} {user?.last_name}
                 </h2>
-                <p className="text-lg text-accent-400 mb-4">
+                <p className="text-lg text-accent-600 mb-4">
                   {resume?.desired_position || resume?.title || 'Должность не указана'}
                 </p>
 
                 {/* Stats */}
                 <div className="flex flex-wrap gap-4 text-sm">
                   {resume?.desired_salary_min && (
-                    <span className="text-dark-200">
-                      З/П: <span className="text-white font-medium">{resume.desired_salary_min.toLocaleString()} ₽</span>
+                    <span className="text-surface-600">
+                      З/П: <span className="text-surface-900 font-medium">{resume.desired_salary_min.toLocaleString()} ₽</span>
                     </span>
                   )}
                   {resume && resume.experience_years > 0 && (
-                    <span className="text-dark-200">
-                      Опыт: <span className="text-white font-medium">{resume.experience_years} лет</span>
+                    <span className="text-surface-600">
+                      Опыт: <span className="text-surface-900 font-medium">{resume.experience_years} лет</span>
                     </span>
                   )}
                   {resume?.employment_type && (
-                    <span className="text-dark-200">
-                      <span className="text-white font-medium">
+                    <span className="text-surface-600">
+                      <span className="text-surface-900 font-medium">
                         {resume.employment_type === 'full_time' && 'Полная занятость'}
                         {resume.employment_type === 'part_time' && 'Частичная занятость'}
                         {resume.employment_type === 'remote' && 'Удалённая работа'}
@@ -505,36 +498,36 @@ export default function ProfilePage() {
             </div>
 
             {/* Contacts Grid */}
-            <div className="mt-6 pt-6 border-t border-dark-600">
+            <div className="mt-6 pt-6 border-t border-surface-200">
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                <div className="flex items-center gap-3 p-3 bg-dark-700/50 rounded-xl">
-                  <Mail size={18} className="text-accent-400 flex-shrink-0" />
-                  <span className="text-dark-100 text-sm truncate">{user?.email}</span>
+                <div className="flex items-center gap-3 p-3 bg-surface-50 rounded-xl">
+                  <Mail size={18} className="text-accent-500 flex-shrink-0" />
+                  <span className="text-surface-700 text-sm truncate">{user?.email}</span>
                 </div>
-                <div className="flex items-center gap-3 p-3 bg-dark-700/50 rounded-xl">
-                  <Phone size={18} className="text-accent-400 flex-shrink-0" />
-                  <span className="text-dark-100 text-sm">{(user as any)?.phone || 'Не указан'}</span>
+                <div className="flex items-center gap-3 p-3 bg-surface-50 rounded-xl">
+                  <Phone size={18} className="text-accent-500 flex-shrink-0" />
+                  <span className="text-surface-700 text-sm">{(user as any)?.phone || 'Не указан'}</span>
                 </div>
-                <div className="flex items-center gap-3 p-3 bg-dark-700/50 rounded-xl">
-                  <Send size={18} className="text-accent-400 flex-shrink-0" />
-                  <span className="text-dark-100 text-sm">{(user as any)?.telegram || 'Не указан'}</span>
+                <div className="flex items-center gap-3 p-3 bg-surface-50 rounded-xl">
+                  <Send size={18} className="text-accent-500 flex-shrink-0" />
+                  <span className="text-surface-700 text-sm">{(user as any)?.telegram || 'Не указан'}</span>
                 </div>
-                <div className="flex items-center gap-3 p-3 bg-dark-700/50 rounded-xl">
-                  <MessageCircle size={18} className="text-accent-400 flex-shrink-0" />
-                  <span className="text-dark-100 text-sm">{(user as any)?.max_nickname || 'Не указан'}</span>
+                <div className="flex items-center gap-3 p-3 bg-surface-50 rounded-xl">
+                  <MessageCircle size={18} className="text-accent-500 flex-shrink-0" />
+                  <span className="text-surface-700 text-sm">{(user as any)?.max_nickname || 'Не указан'}</span>
                 </div>
-                <div className="flex items-center gap-3 p-3 bg-dark-700/50 rounded-xl">
-                  <MapPin size={18} className="text-accent-400 flex-shrink-0" />
-                  <span className="text-dark-100 text-sm">{(user as any)?.city || 'Не указан'}</span>
+                <div className="flex items-center gap-3 p-3 bg-surface-50 rounded-xl">
+                  <MapPin size={18} className="text-accent-500 flex-shrink-0" />
+                  <span className="text-surface-700 text-sm">{(user as any)?.city || 'Не указан'}</span>
                 </div>
               </div>
             </div>
 
             {/* Summary */}
             {resume?.summary && (
-              <div className="mt-6 pt-6 border-t border-dark-600">
-                <h4 className="text-sm font-medium text-dark-300 mb-2">О себе</h4>
-                <p className="text-dark-100">{resume.summary}</p>
+              <div className="mt-6 pt-6 border-t border-surface-200">
+                <h4 className="text-sm font-semibold text-surface-500 mb-2 uppercase tracking-wider">О себе</h4>
+                <p className="text-surface-700">{resume.summary}</p>
               </div>
             )}
           </Card>
@@ -546,8 +539,8 @@ export default function ProfilePage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
         >
-          <Card hover={false} variant="glass">
-            <h3 className="text-xl font-semibold text-white mb-4">Навыки</h3>
+          <Card hover={false}>
+            <h3 className="text-xl font-semibold text-surface-900 mb-4">Навыки</h3>
             <div className="flex flex-wrap gap-2">
               {resume?.skills && resume.skills.length > 0 ? (
                 resume.skills.map((skill, index) => (
@@ -556,7 +549,7 @@ export default function ProfilePage() {
                   </Badge>
                 ))
               ) : (
-                <p className="text-dark-400">Навыки не указаны</p>
+                <p className="text-surface-500">Навыки не указаны</p>
               )}
             </div>
           </Card>
@@ -568,24 +561,24 @@ export default function ProfilePage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
         >
-          <Card hover={false} variant="glass">
-            <h3 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
-              <Briefcase size={20} className="text-accent-400" />
+          <Card hover={false}>
+            <h3 className="text-xl font-semibold text-surface-900 mb-4 flex items-center gap-2">
+              <Briefcase size={20} className="text-accent-500" />
               Опыт работы
             </h3>
             {resume?.experiences && resume.experiences.length > 0 ? (
               <div className="space-y-4">
                 {resume.experiences.map((exp, index) => (
-                  <div key={exp.id || index} className="relative pl-6 border-l-2 border-accent-500/50">
+                  <div key={exp.id || index} className="relative pl-6 border-l-2 border-accent-200">
                     <div className="absolute -left-2 top-0 w-4 h-4 bg-accent-500 rounded-full" />
-                    <h4 className="font-semibold text-white">{exp.position}</h4>
-                    <p className="text-accent-400">{exp.company_name}</p>
-                    {exp.description && <p className="text-dark-200 mt-1">{exp.description}</p>}
+                    <h4 className="font-semibold text-surface-900">{exp.position}</h4>
+                    <p className="text-accent-600">{exp.company_name}</p>
+                    {exp.description && <p className="text-surface-600 mt-1">{exp.description}</p>}
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="text-dark-400">Опыт работы не указан</p>
+              <p className="text-surface-500">Опыт работы не указан</p>
             )}
           </Card>
         </motion.div>
@@ -596,24 +589,24 @@ export default function ProfilePage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4 }}
         >
-          <Card hover={false} variant="glass">
-            <h3 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
-              <GraduationCap size={20} className="text-amber-400" />
+          <Card hover={false}>
+            <h3 className="text-xl font-semibold text-surface-900 mb-4 flex items-center gap-2">
+              <GraduationCap size={20} className="text-amber-500" />
               Образование
             </h3>
             {resume?.education && resume.education.length > 0 ? (
               <div className="space-y-4">
                 {resume.education.map((edu, index) => (
-                  <div key={edu.id || index} className="relative pl-6 border-l-2 border-amber-500/50">
+                  <div key={edu.id || index} className="relative pl-6 border-l-2 border-amber-200">
                     <div className="absolute -left-2 top-0 w-4 h-4 bg-amber-500 rounded-full" />
-                    <h4 className="font-semibold text-white">{edu.degree || 'Образование'}</h4>
-                    <p className="text-amber-400">{edu.institution}</p>
-                    {edu.field_of_study && <p className="text-dark-400 text-sm">{edu.field_of_study}</p>}
+                    <h4 className="font-semibold text-surface-900">{edu.degree || 'Образование'}</h4>
+                    <p className="text-amber-600">{edu.institution}</p>
+                    {edu.field_of_study && <p className="text-surface-500 text-sm">{edu.field_of_study}</p>}
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="text-dark-400">Образование не указано</p>
+              <p className="text-surface-500">Образование не указано</p>
             )}
           </Card>
         </motion.div>

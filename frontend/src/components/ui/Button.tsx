@@ -15,13 +15,13 @@ interface ButtonProps {
 }
 
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant = 'primary', size = 'md', isLoading, glow = false, children, disabled, onClick, type = 'button' }, ref) => {
+  ({ className, variant = 'primary', size = 'md', isLoading, children, disabled, onClick, type = 'button' }, ref) => {
     const variants = {
-      primary: 'bg-gradient-to-r from-accent-500 to-amber-500 text-white hover:from-accent-400 hover:to-amber-400 shadow-glow hover:shadow-glow-lg',
-      secondary: 'bg-dark-700 text-white border border-dark-500 hover:bg-dark-600 hover:border-dark-400',
-      accent: 'bg-accent-500 text-white hover:bg-accent-400 shadow-glow-sm hover:shadow-glow',
-      ghost: 'bg-transparent hover:bg-dark-700 text-dark-100 hover:text-white',
-      danger: 'bg-danger-500/20 text-danger-400 border border-danger-500/30 hover:bg-danger-500/30',
+      primary: 'bg-accent-500 text-white hover:bg-accent-600 shadow-button hover:shadow-button-hover',
+      secondary: 'bg-surface-100 text-surface-800 border border-surface-300 hover:bg-surface-200 hover:border-surface-400',
+      accent: 'bg-accent-500 text-white hover:bg-accent-600 shadow-button hover:shadow-button-hover',
+      ghost: 'bg-transparent hover:bg-surface-100 text-surface-600 hover:text-surface-900',
+      danger: 'bg-danger-50 text-danger-600 border border-danger-200 hover:bg-danger-100',
     }
 
     const sizes = {
@@ -33,24 +33,18 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     return (
       <motion.button
         ref={ref}
-        whileHover={{ scale: 1.02, y: -2 }}
+        whileHover={{ scale: 1.02, y: -1 }}
         whileTap={{ scale: 0.98 }}
         className={clsx(
-          'relative inline-flex items-center justify-center font-semibold rounded-xl transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-accent-500/50 focus:ring-offset-2 focus:ring-offset-dark-900 disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden',
+          'relative inline-flex items-center justify-center font-semibold rounded-xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-accent-500/30 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden',
           variants[variant],
           sizes[size],
-          glow && 'animate-glow',
           className
         )}
         disabled={disabled || isLoading}
         onClick={onClick}
         type={type}
       >
-        {/* Shimmer effect on hover */}
-        <span className="absolute inset-0 opacity-0 hover:opacity-100 transition-opacity duration-500">
-          <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full hover:translate-x-full transition-transform duration-1000" />
-        </span>
-
         {isLoading ? (
           <svg className="animate-spin -ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
