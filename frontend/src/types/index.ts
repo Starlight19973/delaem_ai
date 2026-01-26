@@ -1,12 +1,27 @@
+// Enums
+export type UserRole = 'worker' | 'employer' | 'admin'
+export type Gender = 'male' | 'female'
+export type Schedule = 'full_day' | 'shift' | 'flexible' | 'remote' | 'fly_in_fly_out'
+export type RelocationReadiness = 'not_ready' | 'ready' | 'want_to_relocate'
+export type BusinessTripReadiness = 'never' | 'ready' | 'sometimes'
+export type LanguageLevel = 'a1' | 'a2' | 'b1' | 'b2' | 'c1' | 'c2' | 'native'
+export type EmploymentType = 'full_time' | 'part_time' | 'project' | 'internship'
+
+// User
 export interface User {
   id: number
   email: string
   first_name: string
   last_name: string
-  role: 'worker' | 'employer' | 'admin'
+  middle_name?: string
+  role: UserRole
   avatar_url?: string
   phone?: string
+  telegram?: string
+  max_nickname?: string
   city?: string
+  birth_date?: string
+  gender?: Gender
   company_name?: string
   company_description?: string
   company_website?: string
@@ -15,14 +30,21 @@ export interface User {
   created_at: string
 }
 
+// Resume related
 export interface Skill {
-  id: number
+  id?: number
   name: string
   level?: string
 }
 
+export interface Language {
+  id?: number
+  name: string
+  level: LanguageLevel
+}
+
 export interface Experience {
-  id: number
+  id?: number
   company_name: string
   position: string
   description?: string
@@ -32,7 +54,7 @@ export interface Experience {
 }
 
 export interface Education {
-  id: number
+  id?: number
   institution: string
   degree?: string
   field_of_study?: string
@@ -49,14 +71,40 @@ export interface Resume {
   desired_salary_min?: number
   desired_salary_max?: number
   experience_years: number
-  employment_type?: string
+  employment_type?: EmploymentType
+  schedule?: Schedule
+  relocation?: RelocationReadiness
+  business_trips?: BusinessTripReadiness
+  citizenship?: string
+  work_permit?: string
   skills: Skill[]
+  languages: Language[]
   experiences: Experience[]
   education: Education[]
   created_at: string
   updated_at: string
 }
 
+export interface ResumeCreate {
+  title: string
+  summary?: string
+  desired_position?: string
+  desired_salary_min?: number
+  desired_salary_max?: number
+  experience_years?: number
+  employment_type?: EmploymentType
+  schedule?: Schedule
+  relocation?: RelocationReadiness
+  business_trips?: BusinessTripReadiness
+  citizenship?: string
+  work_permit?: string
+  skills?: Omit<Skill, 'id'>[]
+  languages?: Omit<Language, 'id'>[]
+  experiences?: Omit<Experience, 'id'>[]
+  education?: Omit<Education, 'id'>[]
+}
+
+// Vacancy
 export interface VacancyRequirement {
   id: number
   skill_name: string
@@ -80,6 +128,7 @@ export interface Vacancy {
   updated_at: string
 }
 
+// Match
 export interface Match {
   id: number
   sender_id: number
@@ -94,6 +143,7 @@ export interface Match {
   updated_at: string
 }
 
+// Messages
 export interface Message {
   id: number
   conversation_id: number
@@ -111,8 +161,50 @@ export interface Conversation {
   updated_at: string
 }
 
+// Расширенные типы для мессенджера
+export interface ParticipantInfo {
+  id: number
+  first_name: string
+  last_name: string
+  avatar_url?: string
+  company_name?: string
+}
+
+export interface ConversationListItem {
+  id: number
+  match_id: number
+  participant: ParticipantInfo
+  last_message?: Message
+  unread_count: number
+  updated_at: string
+}
+
+export interface ConversationDetail {
+  id: number
+  match_id: number
+  participant: ParticipantInfo
+  messages: Message[]
+  created_at: string
+  updated_at: string
+}
+
+// WebSocket сообщение
+export interface WebSocketMessage {
+  type: string
+  message?: Message
+  conversation_id?: number
+  content?: string
+}
+
+// Auth
 export interface AuthTokens {
   access_token: string
   refresh_token: string
   token_type: string
+}
+
+// API Error
+export interface ApiError {
+  detail: string
+  status?: number
 }

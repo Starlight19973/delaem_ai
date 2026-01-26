@@ -7,7 +7,6 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Light backgrounds
         surface: {
           50: '#f9fafb',
           100: '#f3f4f6',
@@ -20,7 +19,6 @@ export default {
           800: '#1f2937',
           900: '#111827',
         },
-        // Primary accent — warm orange refined for light
         accent: {
           50: '#fff8f0',
           100: '#ffedd5',
@@ -34,7 +32,6 @@ export default {
           900: '#7c2d12',
           950: '#431407',
         },
-        // Warm amber secondary
         amber: {
           50: '#fffbeb',
           100: '#fef3c7',
@@ -47,7 +44,6 @@ export default {
           800: '#92400e',
           900: '#78350f',
         },
-        // Success green
         success: {
           50: '#ecfdf5',
           100: '#d1fae5',
@@ -56,7 +52,6 @@ export default {
           500: '#10b981',
           600: '#059669',
         },
-        // Danger red
         danger: {
           50: '#fef2f2',
           100: '#fee2e2',
@@ -69,6 +64,19 @@ export default {
       fontFamily: {
         sans: ['Outfit', 'Inter', 'system-ui', 'sans-serif'],
         display: ['Clash Display', 'Outfit', 'Inter', 'system-ui', 'sans-serif'],
+      },
+      fontSize: {
+        'xs': ['0.75rem', { lineHeight: '1rem', letterSpacing: '0em' }],
+        'sm': ['0.875rem', { lineHeight: '1.25rem', letterSpacing: '-0.006em' }],
+        'base': ['1rem', { lineHeight: '1.5rem', letterSpacing: '-0.011em' }],
+        'lg': ['1.125rem', { lineHeight: '1.75rem', letterSpacing: '-0.014em' }],
+        'xl': ['1.25rem', { lineHeight: '1.75rem', letterSpacing: '-0.017em' }],
+        '2xl': ['1.5rem', { lineHeight: '2rem', letterSpacing: '-0.019em' }],
+        '3xl': ['1.875rem', { lineHeight: '2.25rem', letterSpacing: '-0.021em' }],
+        '4xl': ['2.25rem', { lineHeight: '2.5rem', letterSpacing: '-0.022em' }],
+        '5xl': ['3rem', { lineHeight: '1.15', letterSpacing: '-0.024em' }],
+        '6xl': ['3.75rem', { lineHeight: '1.1', letterSpacing: '-0.025em' }],
+        '7xl': ['4.5rem', { lineHeight: '1.05', letterSpacing: '-0.025em' }],
       },
       animation: {
         'fade-in': 'fadeIn 0.6s ease-out',
