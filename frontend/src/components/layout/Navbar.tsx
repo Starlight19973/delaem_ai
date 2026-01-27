@@ -33,9 +33,11 @@ export default function Navbar() {
     setIsOpen(false)
   }, [location.pathname])
 
+  const isEmployer = user?.role === 'employer'
+
   const navLinks = isAuthenticated
     ? [
-        { to: '/dashboard', label: 'Главная', icon: Home },
+        { to: isEmployer ? '/employer' : '/dashboard', label: 'Главная', icon: Home },
         { to: '/swipe', label: 'Поиск', icon: Search },
         { to: '/messages', label: 'Сообщения', icon: MessageCircle },
         { to: '/profile', label: 'Профиль', icon: User },

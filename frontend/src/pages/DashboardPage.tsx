@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { Search, MessageCircle, User, Users, Briefcase, Plus, Zap, ChevronRight, FileText, Upload, Sparkles } from 'lucide-react'
 import Card from '../components/ui/Card'
 import Button from '../components/ui/Button'
@@ -18,6 +18,11 @@ interface Resume {
 
 export default function DashboardPage() {
   const { user } = useAuthStore()
+
+  if (user?.role === 'employer') {
+    return <Navigate to="/employer" replace />
+  }
+
   const isWorker = user?.role === 'worker'
 
   const [resume, setResume] = useState<Resume | null>(null)
