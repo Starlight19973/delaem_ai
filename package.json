@@ -1,0 +1,27 @@
+{
+  "name": "delaem_ai",
+  "version": "1.0.0",
+  "description": "Платформа для поиска работы нового поколения. Свайп-механика + AI-анализ = идеальный мэтч между работодателями и соискателями.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Starlight19973/delaem_ai.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Starlight19973/delaem_ai/issues"
+  },
+  "homepage": "https://github.com/Starlight19973/delaem_ai#readme",
+  "dependencies": {
+    "@playwright/test": "^1.58.0"
+  }
+}
