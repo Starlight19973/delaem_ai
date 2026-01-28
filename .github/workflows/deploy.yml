@@ -1,0 +1,60 @@
+name: Deploy to Production
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    name: Deploy to Server
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
+          SECRET_KEY: ${{ secrets.SECRET_KEY }}
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          envs: POSTGRES_USER,POSTGRES_PASSWORD,POSTGRES_DB,SECRET_KEY
+          script_stop: true
+          script: |
+            set -e
+
+            echo "=== Переходим в директорию проекта ==="
+            cd /opt/delaem
+
+            echo "=== Получаем последний код ==="
+            git fetch origin main
+            git reset --hard origin/main
+
+            echo "=== Обновляем .env.prod ==="
+            printf "POSTGRES_USER=%s\nPOSTGRES_PASSWORD=%s\nPOSTGRES_DB=%s\nSECRET_KEY=%s\nDEBUG=false\n" \
+              "$POSTGRES_USER" "$POSTGRES_PASSWORD" "$POSTGRES_DB" "$SECRET_KEY" > .env.prod
+
+            echo "=== Пересобираем и перезапускаем контейнеры ==="
+            docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+
+            echo "=== Ждём, пока backend станет healthy ==="
+            for i in $(seq 1 24); do
+              if docker inspect delaem-backend 2>/dev/null | grep -q '"Status": "healthy"'; then
+                echo "Backend healthy!"
+                break
+              fi
+              echo "Попытка $i: ожидание backend..."
+              sleep 5
+            done
+
+            echo "=== Применяем миграции БД ==="
+            docker exec delaem-backend alembic upgrade head
+
+            echo "=== Очищаем неиспользуемые образы ==="
+            docker image prune -f
+
+            echo "=== Деплой завершён ==="
+            docker compose -f docker-compose.prod.yml ps
